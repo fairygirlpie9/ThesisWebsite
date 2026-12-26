@@ -1,0 +1,6 @@
+{
+  "name": "Danielle Royer — Spatial Diagnostics",
+  "description": "Interactive spatial diagnostics practice and doctoral research lab exploring flow, bottlenecks, ambient sensing, and consent in public spaces.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
