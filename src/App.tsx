@@ -9,6 +9,7 @@ import { Header, type PageId } from './components/Header';
 import { LiquidLoader } from './components/LiquidLoader';
 import { LiquidPageWipe } from './components/LiquidPageWipe';
 import { SpatialSandbox } from './components/SpatialSandbox';
+import { SpatialSandboxPreview } from './components/SpatialSandboxPreview';
 import { ThesisMap } from './components/ThesisMap';
 import { DiagnosticTriage } from './components/DiagnosticTriage';
 import { ServicesSection } from './components/ServicesSection';
@@ -142,8 +143,76 @@ export default function App() {
               </div>
             </section>
 
-            {/* Only keep sections without their own top navigation tab on the front page */}
+            {/* Compact live sandbox preview directly above What I do */}
+            <SpatialSandboxPreview onOpenFull={() => navigate('sandbox')} />
+
+            {/* Concise two-paragraph overview of the project */}
+            <section
+              aria-label="About the project"
+              className="border-t border-[#111111] py-12 sm:py-16"
+            >
+              <h2 className="mb-6 font-expanded text-[clamp(2rem,4vw,3.4rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-[#111111]">
+                About the project
+              </h2>
+              <div className="max-w-3xl space-y-5 text-base sm:text-[17px] leading-relaxed text-[#111111]">
+                <p>
+                  This practice-based PhD at King’s College London (ADAPT-AI) investigates how AI-enabled sensory interfaces can support better engagement with public cultural spaces such as museums, parks, zoos, and shared civic venues. Rather than looking at headline footfall totals alone, the work examines how doorways, sightlines, pacing, and outdoor microclimates shape where people stall, skip, or find shelter.
+                </p>
+                <p className="text-[#4F4F4B]">
+                  In place of invasive cameras or unnecessary software suites, the research tests lightweight field prototypes including environmental loggers, anonymous threshold counts, and staff card-sort workshops alongside clear consent boundaries and intentionally unsensed rest areas. Alongside doctoral fieldwork, the lab offers selective spatial diagnostic advisory engagements for cultural and operational teams.
+                </p>
+              </div>
+            </section>
+
             <ServicesSection onSelectService={(ctx) => openContact(ctx)} />
+
+            {/* Minimal onward navigation row beneath What I do */}
+            <section
+              aria-label="Explore the rest of the site"
+              className="border-t border-[#111111] pb-20 pt-12 lg:pb-24"
+            >
+              <h2 className="mb-6 font-mono text-xs text-[#4F4F4B]">Explore</h2>
+              <div className="grid grid-cols-1 border border-[#111111] bg-[#FFFFFF] md:grid-cols-3">
+                {(
+                  [
+                    {
+                      page: 'thesis' as PageId,
+                      title: 'Thesis map',
+                      summary: 'See the four research pillars and methods.',
+                    },
+                    {
+                      page: 'diagnostic' as PageId,
+                      title: 'Diagnostic',
+                      summary: 'Get a starting hypothesis in three questions.',
+                    },
+                    {
+                      page: 'field-notes' as PageId,
+                      title: 'Field notes',
+                      summary: 'Read park logs, photos, and prototype tests.',
+                    },
+                  ]
+                ).map((item, idx) => (
+                  <button
+                    key={item.page}
+                    type="button"
+                    onClick={() => navigate(item.page)}
+                    className={`group flex items-start justify-between gap-4 p-6 text-left transition-colors duration-200 hover:bg-[#F7F7F5] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#002FA7] ${
+                      idx < 2 ? 'border-b md:border-b-0 md:border-r border-[#111111]' : ''
+                    }`}
+                  >
+                    <div>
+                      <span className="block font-display text-lg font-semibold tracking-tight text-[#111111] group-hover:text-[#002FA7] transition-colors">
+                        {item.title}
+                      </span>
+                      <span className="mt-1.5 block text-sm text-[#4F4F4B]">
+                        {item.summary}
+                      </span>
+                    </div>
+                    <ArrowUpRight className="mt-1 h-4 w-4 shrink-0 text-[#111111] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#002FA7]" />
+                  </button>
+                ))}
+              </div>
+            </section>
           </div>
         )}
 
@@ -193,7 +262,7 @@ export default function App() {
                 Winner of the 2025 Toyota Racing Development Award for Best in Real Time Analytics.
               </p>
               <p className="font-mono text-xs leading-relaxed text-[#4F4F4B]">
-                Currently accepting Q2 2027 spatial diagnostic advisory engagements alongside doctoral research at King’s.
+                Currently accepting spatial diagnostic advisory engagements alongside doctoral research at King’s.
               </p>
             </div>
 

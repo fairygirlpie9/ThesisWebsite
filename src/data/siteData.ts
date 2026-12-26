@@ -411,7 +411,6 @@ export const HEADACHE_OPTIONS = [
 ] as const;
 
 export const DATA_OPTIONS = [
-  'Select',
   'Basic footfall counters',
   'CCTV / BMS silos',
   'Surveys & booking logs',
@@ -436,13 +435,11 @@ export function computeDiagnostic(
 ): DiagnosticResult {
   const venueKey = venue.toLowerCase();
   const dataClause =
-    data === 'Select'
-      ? 'Without a baseline, even a two-hour observational transect and temporary chalk/tape marker will outperform a rushed vendor procurement.'
-      : data === 'Basic footfall counters'
-        ? 'Your existing counters likely show total volume while hiding the dwell pauses and counter-flow that actually trigger queues.'
-        : data === 'CCTV / BMS silos'
-          ? 'The evidence probably already sits across disconnected feeds. The first win is aligning timestamps and floor events, not installing more hardware.'
-          : 'Surveys and bookings explain intent before arrival, not the micro-friction that hits once groups cross the threshold.';
+    data === 'Basic footfall counters'
+      ? 'Your existing counters likely show total volume while hiding the dwell pauses and counter-flow that actually trigger queues.'
+      : data === 'CCTV / BMS silos'
+        ? 'The evidence probably already sits across disconnected feeds. The first win is aligning timestamps and floor events, not installing more hardware.'
+        : 'Surveys and bookings explain intent before arrival, not the micro-friction that hits once groups cross the threshold.';
 
   const headacheMap: Record<HeadacheType, { lead: string; exp: string; track: string; guardrail: string }> = {
     'Crowding & bottlenecks': {

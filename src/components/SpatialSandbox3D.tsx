@@ -75,8 +75,9 @@ const _pointerNdc = new THREE.Vector2();
 const _raycaster = new THREE.Raycaster();
 _raycaster.layers.set(1);
 
-const DEFAULT_CAM_POS = new THREE.Vector3(1.2, 10.6, 13.6);
-const DEFAULT_TARGET = new THREE.Vector3(0, -0.05, 0.15);
+const DEFAULT_CAM_POS = new THREE.Vector3(17.8, 15.6, 17.8);
+const COMPACT_CAM_POS = new THREE.Vector3(13.2, 11.4, 13.2);
+const DEFAULT_TARGET = new THREE.Vector3(0, -0.05, 0);
 
 interface Agent {
   x: number;
@@ -342,6 +343,7 @@ export interface SpatialSandbox3DProps {
   selectedSensorId: string | null;
   onSelectZone: (zone: FloorZone) => void;
   onSelectSensor: (sensor: SensorNode) => void;
+  compact?: boolean;
 }
 
 export function SpatialSandbox3D({
@@ -358,6 +360,7 @@ export function SpatialSandbox3D({
   selectedSensorId,
   onSelectZone,
   onSelectSensor,
+  compact = false,
 }: SpatialSandbox3DProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef({
@@ -457,7 +460,7 @@ export function SpatialSandbox3D({
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#F7F7F5');
-    scene.fog = new THREE.Fog('#F7F7F5', 26, 56);
+    scene.fog = new THREE.Fog('#F7F7F5', 40, 82);
 
     // Zero-dependency procedural studio environment map
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -465,8 +468,9 @@ export function SpatialSandbox3D({
     scene.environment = envTex;
     pmremGenerator.dispose();
 
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.5, 100);
-    camera.position.copy(DEFAULT_CAM_POS);
+    const initialCamPos = compact ? COMPACT_CAM_POS : DEFAULT_CAM_POS;
+    const camera = new THREE.PerspectiveCamera(26, width / height, 0.5, 140);
+    camera.position.copy(initialCamPos);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.copy(DEFAULT_TARGET);
@@ -476,8 +480,8 @@ export function SpatialSandbox3D({
     controls.dampingFactor = 0.06;
     controls.minPolarAngle = Math.PI / 8;
     controls.maxPolarAngle = Math.PI / 2.25;
-    controls.minAzimuthAngle = -Math.PI / 3;
-    controls.maxAzimuthAngle = Math.PI / 3;
+    controls.minAzimuthAngle = -Infinity;
+    controls.maxAzimuthAngle = Infinity;
     controls.update();
 
     // Warm/cool architectural gallery lighting rig
@@ -1298,9 +1302,9 @@ export function SpatialSandbox3D({
 
       // Smoothly return camera if user double-clicked
       if (resetCamActive) {
-        camera.position.lerp(DEFAULT_CAM_POS, 1 - Math.exp(-5.5 * dt));
+        camera.position.lerp(initialCamPos, 1 - Math.exp(-5.5 * dt));
         controls.target.lerp(DEFAULT_TARGET, 1 - Math.exp(-5.5 * dt));
-        if (camera.position.distanceTo(DEFAULT_CAM_POS) < 0.05) {
+        if (camera.position.distanceTo(initialCamPos) < 0.05) {
           resetCamActive = false;
         }
       }
@@ -1628,15 +1632,19 @@ export function SpatialSandbox3D({
   }, []);
 
   return (
-    <div className="relative h-[400px] sm:h-[460px] w-full bg-[#F7F7F5]">
+    <div
+      className={`relative w-full bg-[#F7F7F5] ${
+        compact ? 'h-[310px] sm:h-[360px]' : 'h-[400px] sm:h-[460px]'
+      }`}
+    >
       <div
         ref={mountRef}
         className="h-full w-full cursor-grab active:cursor-grabbing"
         role="img"
-        aria-label={`${typology.name} sculptural 3D floorplan simulation showing bottleneck width of ${bottleneckWidth.toFixed(1)} metres`}
+        aria-label={`${typology.name} isometric 3D floorplan simulation showing bottleneck width of ${bottleneckWidth.toFixed(1)} metres`}
       />
       <span className="pointer-events-none absolute bottom-3 right-4 font-mono text-[10px] tracking-[0.02em] text-[#6B6B65]">
-        Drag to tilt · Double-click to reset view
+        {compact ? 'Drag to tilt' : 'Drag to tilt · Double-click to reset view'}
       </span>
     </div>
   );
