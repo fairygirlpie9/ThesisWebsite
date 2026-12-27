@@ -62,7 +62,7 @@ export function ServicesSection({ onSelectService }: ServicesSectionProps) {
               </div>
 
               <span className="mt-8 inline-flex items-center gap-1.5 text-xs font-medium text-[#111111] underline underline-offset-4 group-hover:text-[#002FA7] transition-colors">
-                Scope this diagnostic
+                {service.linkText}
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
             </button>

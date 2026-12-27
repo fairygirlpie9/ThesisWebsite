@@ -75,8 +75,8 @@ const _pointerNdc = new THREE.Vector2();
 const _raycaster = new THREE.Raycaster();
 _raycaster.layers.set(1);
 
-const DEFAULT_CAM_POS = new THREE.Vector3(17.8, 15.6, 17.8);
-const COMPACT_CAM_POS = new THREE.Vector3(13.2, 11.4, 13.2);
+const DEFAULT_CAM_POS = new THREE.Vector3(14.8, 20.4, 14.8);
+const COMPACT_CAM_POS = new THREE.Vector3(11.0, 15.2, 11.0);
 const DEFAULT_TARGET = new THREE.Vector3(0, -0.05, 0);
 
 interface Agent {

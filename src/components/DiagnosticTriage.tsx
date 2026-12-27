@@ -26,9 +26,9 @@ export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
   const result = computeDiagnostic(venue, headache, existingData);
 
   const briefText = [
-    `Spatial diagnostic triage: ${venue}`,
-    `Primary friction: ${headache}`,
-    `Existing data: ${existingData}`,
+    `Space type: ${venue}`,
+    `Core challenge: ${headache}`,
+    `Current stage: ${existingData}`,
     ``,
     `Initial hypothesis: ${result.hypothesis}`,
     `Suggested first test: ${result.firstExperiment}`,
@@ -72,7 +72,7 @@ export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
           >
             <div>
               <label htmlFor="diag-venue" className="mb-2 block font-mono text-xs text-[#111111]">
-                Venue
+                Space type
               </label>
               <select
                 id="diag-venue"
@@ -93,7 +93,7 @@ export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
 
             <div>
               <label htmlFor="diag-headache" className="mb-2 block font-mono text-xs text-[#111111]">
-                Main issue
+                Core challenge
               </label>
               <select
                 id="diag-headache"
@@ -114,7 +114,7 @@ export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
 
             <div>
               <label htmlFor="diag-data" className="mb-2 block font-mono text-xs text-[#111111]">
-                Existing data
+                Current stage
               </label>
               <select
                 id="diag-data"

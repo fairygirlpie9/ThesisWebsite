@@ -393,7 +393,7 @@ export function SpatialSandbox({ onRequestAudit }: SpatialSandboxProps) {
               }
               className="self-start md:self-center whitespace-nowrap shrink-0 border border-[#111111] bg-white px-4 py-2 text-xs font-medium text-[#111111] hover:bg-[#111111] hover:text-white transition-colors cursor-pointer"
             >
-              Audit a similar space →
+              Explore a prototype →
             </button>
           </div>
         </div>

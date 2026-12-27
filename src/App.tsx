@@ -35,6 +35,19 @@ export default function App() {
     };
   }, []);
 
+  const scrollToTopInstant = () => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  };
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => {
+      scrollToTopInstant();
+    });
+    return () => window.cancelAnimationFrame(id);
+  }, [activePage]);
+
   const navigate = (page: PageId) => {
     if (page === activePage) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -47,7 +60,7 @@ export default function App() {
 
     if (prefersReduced) {
       setActivePage(page);
-      window.scrollTo({ top: 0 });
+      scrollToTopInstant();
       return;
     }
 
@@ -66,10 +79,10 @@ export default function App() {
     setWipeSeed((s) => (s + 1.9) % 12);
     setWiping(true);
 
-    // Swap page behind the live swirling liquid orb
+    // Swap page behind the live swirling liquid orb and jump immediately to top
     swapTimerRef.current = window.setTimeout(() => {
       setActivePage(page);
-      window.scrollTo({ top: 0 });
+      scrollToTopInstant();
     }, 640);
 
     endTimerRef.current = window.setTimeout(() => {
@@ -156,10 +169,10 @@ export default function App() {
               </h2>
               <div className="max-w-3xl space-y-5 text-base sm:text-[17px] leading-relaxed text-[#111111]">
                 <p>
-                  This practice-based PhD at King’s College London (ADAPT-AI) investigates how AI-enabled sensory interfaces can support better engagement with public cultural spaces such as museums, parks, zoos, and shared civic venues. Rather than looking at headline footfall totals alone, the work examines how doorways, sightlines, pacing, and outdoor microclimates shape where people stall, skip, or find shelter.
+                  This practice-based PhD at King’s College London (ADAPT-AI) explores how AI-enabled sensory interfaces can deepen public engagement in cultural spaces, from museums and heritage sites to parks and shared civic venues. Rather than chasing novelty tech or passive crowd-counting, the research looks at how light, sound, ambient sensing, and responsive physical objects can invite curiosity, connection, and reflection in public spaces without increasing surveillance.
                 </p>
                 <p className="text-[#4F4F4B]">
-                  In place of invasive cameras or unnecessary software suites, the research tests lightweight field prototypes including environmental loggers, anonymous threshold counts, and staff card-sort workshops alongside clear consent boundaries and intentionally unsensed rest areas. Alongside doctoral fieldwork, the lab offers selective spatial diagnostic advisory engagements for cultural and operational teams.
+                  Through hands-on field prototyping, the work tests lightweight, low-cost hardware and human-centred design methods alongside strict consent boundaries, proving what visitors actually respond to before organisations invest in permanent installations. Alongside doctoral research, the lab collaborates with exhibition studios, cultural venues, and innovation teams on sensory R&amp;D, ambient sensing strategy, and ongoing critical-friend advisory.
                 </p>
               </div>
             </section>

@@ -349,7 +349,7 @@ export const THESIS_PILLARS: ThesisPillar[] = [
     claim: 'Spaces show their friction in how people move through them, before anyone is asked to fill in a survey.',
     keyQuestion: 'What can be learned from flow and dwell without identifying anyone?',
     methods: 'Site visits, low-cost observational transects, and a sensing card sort with floor staff.',
-    linkedOffer: 'Flow & bottleneck audits',
+    linkedOffer: 'Sensory prototyping & R&D',
     consentBoundary: 'Count patterns and stall geometry, never individuals or repeat identities.',
     nodeX: 195,
     nodeY: 118,
@@ -362,7 +362,7 @@ export const THESIS_PILLARS: ThesisPillar[] = [
     claim: 'Operational bottlenecks often start in siloed data ownership and slow escalation rules rather than physical architecture.',
     keyQuestion: 'Why do frontline teams already notice congestion weeks before executive dashboards register it?',
     methods: 'Stakeholder friction mapping, procurement document review, and incident handover diaries.',
-    linkedOffer: 'Pre-capital design diagnostics',
+    linkedOffer: 'Advisory & critical friend',
     consentBoundary: 'Prevent visitor telemetry from doubling as covert frontline staff surveillance.',
     nodeX: 705,
     nodeY: 118,
@@ -375,7 +375,7 @@ export const THESIS_PILLARS: ThesisPillar[] = [
     claim: 'Public sites share corridors with weather, acoustics, wheelchairs, prams, maintenance carts, and animals. Models built for able-bodied solo walkers break immediately.',
     keyQuestion: 'How do threshold widths and sensory peaks reshape access for mixed bodies and species?',
     methods: 'Multi-pace walk-throughs, acoustic/thermal microclimate logging, and enclosure boundary studies.',
-    linkedOffer: 'Flow & bottleneck audits',
+    linkedOffer: 'Sensory prototyping & R&D',
     consentBoundary: 'Protect rest alcoves and animal refuge zones as intentionally unsensed buffers.',
     nodeX: 195,
     nodeY: 312,
@@ -388,7 +388,7 @@ export const THESIS_PILLARS: ThesisPillar[] = [
     claim: 'Most venues buy invasive camera suites when three anonymous ambient sensors and an honest baseline answer the operational question at a tenth of the risk.',
     keyQuestion: 'Where is the minimum viable sensor layer that delivers reliable operational judgement?',
     methods: 'Raspberry Pi environmental arrays, edge-processed thermal grids, and refusal-by-design audits.',
-    linkedOffer: 'Spatial sensing architecture',
+    linkedOffer: 'Ambient sensing & consent',
     consentBoundary: 'Raw frames dropped on-chip; environmental proxies preferred over biometric capture.',
     nodeX: 705,
     nodeY: 312,
@@ -397,23 +397,22 @@ export const THESIS_PILLARS: ThesisPillar[] = [
 
 export const VENUE_OPTIONS = [
   'Museum or gallery',
-  'Zoo or botanical garden',
-  'Hotel or hospitality venue',
-  'Aviation or transit hub',
-  'Stadium or live arena',
+  'Park or heritage site',
+  'Exhibition / pop-up',
+  'Civic or shared venue',
 ] as const;
 
 export const HEADACHE_OPTIONS = [
-  'Crowding & bottlenecks',
-  'Dead zones & skipped areas',
-  'Sensor blind spots',
-  'Siloed ops data',
+  'Low visitor engagement',
+  'Testing a sensory/AI idea',
+  'Privacy & consent concerns',
+  'Choosing the right sensing tech',
 ] as const;
 
 export const DATA_OPTIONS = [
-  'Basic footfall counters',
-  'CCTV / BMS silos',
-  'Surveys & booking logs',
+  'Early concept',
+  'Active R&D / prototype',
+  'Live installation review',
 ] as const;
 
 export type VenueType = (typeof VENUE_OPTIONS)[number];
@@ -434,44 +433,48 @@ export function computeDiagnostic(
   data: ExistingDataType
 ): DiagnosticResult {
   const venueKey = venue.toLowerCase();
-  const dataClause =
-    data === 'Basic footfall counters'
-      ? 'Your existing counters likely show total volume while hiding the dwell pauses and counter-flow that actually trigger queues.'
-      : data === 'CCTV / BMS silos'
-        ? 'The evidence probably already sits across disconnected feeds. The first win is aligning timestamps and floor events, not installing more hardware.'
-        : 'Surveys and bookings explain intent before arrival, not the micro-friction that hits once groups cross the threshold.';
 
-  const headacheMap: Record<HeadacheType, { lead: string; exp: string; track: string; guardrail: string }> = {
-    'Crowding & bottlenecks': {
-      lead: `In a ${venueKey}, peak crowding rarely comes from total visitor volume alone; it starts where pausing sightlines collide with narrow two-way thresholds.`,
-      exp: 'Run a low-cost temporary partition or directional cue test during one peak afternoon before altering walls or buying permanent gates.',
-      track: 'Flow & bottleneck audit',
-      guardrail: 'Use anonymous line-crossing counts or thermal grids rather than facial or mobile-MAC tracking.',
+  const stageClause =
+    data === 'Early concept'
+      ? 'At this early stage, a two-hour observational walk-through and low-cost mock-up will test whether visitors actually notice or care before any build budget is committed.'
+      : data === 'Active R&D / prototype'
+        ? 'With an active prototype in hand, short in-situ trials with mixed visitor groups will surface threshold confusion, sensory fatigue, or hardware quirks far faster than lab tests.'
+        : 'For a live installation, pairing a quick floor-staff debrief with anonymous ambient logs reveals where real visitor behaviour drifts from the original design brief.';
+
+  const headacheMap: Record<
+    HeadacheType,
+    { lead: string; exp: string; track: string; guardrail: string }
+  > = {
+    'Low visitor engagement': {
+      lead: `In a ${venueKey}, flat engagement rarely means the subject lacks appeal; it usually starts when passive sightlines fail to invite pause, curiosity, or shared response.`,
+      exp: 'Stage a temporary sound, light, or tactile cue near one threshold for a single afternoon and note where visitors slow down, look back, or invite others over.',
+      track: 'Sensory prototyping & R&D',
+      guardrail: 'Measure anonymous proximity or ambient response only, never facial expression analysis, device IDs, or individual dwell profiles.',
     },
-    'Dead zones & skipped areas': {
-      lead: `In a ${venueKey}, skipped zones are usually caused by weak threshold sightlines or a perception that a loop ends in a cul-de-sac rather than low appeal.`,
-      exp: 'Prototype a single mid-corridor visual anchor and test whether entry turns shift across two consecutive weekend peaks.',
-      track: 'Pre-capital design diagnostic',
-      guardrail: 'Leave quiet decompression benches outside dwell-optimisation KPIs so access needs are respected.',
+    'Testing a sensory/AI idea': {
+      lead: `In a ${venueKey}, responsive AI concepts often stall in the gap between a neat studio demo and unpredictable weather, noise, prams, and overlapping visitors.`,
+      exp: 'Run a Wizard-of-Oz or single-node sensor prototype in a real corner of the space to check whether the response feels intuitive and calm rather than gimmicky.',
+      track: 'Sensory prototyping & R&D',
+      guardrail: 'Process any live signal locally on-device and drop raw frames immediately, keeping the interaction legible without identifying anyone.',
     },
-    'Sensor blind spots': {
-      lead: `In a ${venueKey}, blind spots often point to over-instrumenting headline lobbies while leaving transitional pinch points, ramps, and outdoor microclimates unmeasured.`,
-      exp: 'Deploy a portable two-node environmental and coarse-count kit for 7 days to confirm whether the blind spot changes operational decisions.',
-      track: 'Spatial sensing architecture',
-      guardrail: 'Default to scalar ambient metrics (CO₂, dB, temperature, crossing rates) with zero personal identifiers stored.',
+    'Privacy & consent concerns': {
+      lead: `In a ${venueKey}, hesitation around smart or interactive tech usually reflects opaque hardware and unclear opt-out boundaries rather than resistance to responsive design itself.`,
+      exp: 'Host a 60-minute floorplan card-sort with staff and visitors marking where sensing feels welcome, where it needs clear signage, and which rest zones stay unsensed.',
+      track: 'Ambient sensing & consent',
+      guardrail: 'Default to anonymous ambient proxies (CO₂, dB, temperature, thermal crossing rates) and protect benches or quiet alcoves as zero-sensor zones.',
     },
-    'Siloed ops data': {
-      lead: `In a ${venueKey}, siloed data usually reflects governance misalignment: frontline teams spot stalls in real time while reporting stacks aggregate hours or weeks too late.`,
-      exp: 'Map one recurring peak incident from trigger to floor handover alongside frontline stewards before commissioning any integration dashboard.',
-      track: 'Spatial sensing architecture',
-      guardrail: 'Separate visitor flow diagnostics from staff performance metrics to keep operational reporting honest.',
+    'Choosing the right sensing tech': {
+      lead: `In a ${venueKey}, venues are frequently pitched invasive camera suites when two or three inexpensive ambient sensors answer the design and engagement question at a fraction of the risk.`,
+      exp: 'Loan or assemble a portable Raspberry Pi environmental and low-res thermal test node for seven days to confirm what minimum signal genuinely informs your brief.',
+      track: 'Ambient sensing & consent',
+      guardrail: 'Choose scalar environmental and edge-aggregated line counts over biometric, microphone-transcription, or Wi-Fi/BLE tracking hardware.',
     },
   };
 
   const entry = headacheMap[headache];
 
   return {
-    hypothesis: `${entry.lead} ${dataClause}`,
+    hypothesis: `${entry.lead} ${stageClause}`,
     firstExperiment: entry.exp,
     guardrail: entry.guardrail,
     recommendedTrack: entry.track,
@@ -485,29 +488,33 @@ export interface AdvisoryService {
   summary: string;
   deliverable: string;
   bestFor: string;
+  linkText: string;
 }
 
 export const ADVISORY_SERVICES: AdvisoryService[] = [
   {
     index: '01',
-    title: 'Flow and bottleneck audits',
-    summary: 'Where visitors stall, skip, or avoid, and which small spatial or operational shift fixes it.',
-    deliverable: 'Annotated friction map, threshold measurements, and ranked intervention plan.',
-    bestFor: 'Museums, zoos, hospitality lobbies, and peak-hour concourses.',
+    title: 'Sensory prototyping & R&D',
+    summary: 'Test how visitors actually respond to responsive, AI-enabled sensory interfaces using lightweight, low-cost prototypes before commissioning a permanent installation.',
+    deliverable: 'Working physical/digital prototype, field observation notes, and clear go / revise recommendations.',
+    bestFor: 'Exhibition design studios, museums, cultural trusts, and public-realm teams.',
+    linkText: 'Explore prototyping',
   },
   {
     index: '02',
-    title: 'Spatial sensing architecture',
-    summary: 'What to sense, where to mount it, and what to leave alone, with consent built in from the start.',
-    deliverable: 'Minimum viable sensor blueprint, vendor-neutral spec, and privacy boundary rules.',
-    bestFor: 'Ops teams weighing sensor procurement or cleaning up siloed estates.',
+    title: 'Ambient sensing & consent',
+    summary: 'Decide what a public space should sense, where hardware belongs, and what to leave alone, building privacy and visitor consent in from the first sketch.',
+    deliverable: 'Privacy-safe sensing blueprint, vendor-neutral hardware guidance, and consent boundary framework.',
+    bestFor: 'Cultural venues and innovation teams weighing interactive or "smart space" tech.',
+    linkText: 'Explore sensing',
   },
   {
     index: '03',
-    title: 'Pre-capital design diagnostics',
-    summary: 'Test an idea with cheap physical and digital prototypes before committing budget to a permanent build.',
-    deliverable: 'Field test protocol, proxy prototype readout, and go / revise recommendation.',
-    bestFor: 'Capital projects, new wings, wayfinding overhauls, and seasonal layouts.',
+    title: 'Advisory & critical friend',
+    summary: 'Ongoing PhD-grounded input to help creative and operational teams separate meaningful public engagement from invasive tracking or AI hype.',
+    deliverable: 'Design critiques, concept stress-testing, and practical guidance during R&D or live briefs.',
+    bestFor: 'Studios, heritage sites, parks, and civic venues commissioning responsive spaces.',
+    linkText: 'Book an advisory chat',
   },
 ];
 
