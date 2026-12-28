@@ -37,6 +37,13 @@ const _colHot = new THREE.Color('#FF4500');
 const _colPinJam = new THREE.Color('#FF4500');
 const _colLegJam = new THREE.Color('#C93A00');
 const _colLegBase = new THREE.Color('#232321');
+const _colKeyCool = new THREE.Color('#EEF3FF');
+const _colKeyWarm = new THREE.Color('#FFE4BE');
+const _colLightBeamCalm = new THREE.Color('#C8DCFF');
+const _colLightBeamWarm = new THREE.Color('#FFD29D');
+const _colPadIdle = new THREE.Color('#D5D5CD');
+const _colPadActive = new THREE.Color('#002FA7');
+const _colPadPeak = new THREE.Color('#FF4500');
 const _skinPalette = [
   new THREE.Color('#F2D3C1'), // Fair warm
   new THREE.Color('#E8C1A8'), // Light peach
@@ -331,12 +338,12 @@ function createRoundedRectShape(w: number, d: number, r: number): THREE.Shape {
 
 export interface SpatialSandbox3DProps {
   typology: FloorplanTypology;
-  density: number;
-  bottleneckWidth: number;
-  pressure: number;
-  effectiveRate: number;
-  showFlow: boolean;
-  showHeat: boolean;
+  soundLevel: number; // 30 to 90 dB
+  lightLevel: number; // 10 to 100 %
+  hapticLevel: number; // 0 to 100 %
+  showSound: boolean;
+  showLight: boolean;
+  showHaptics: boolean;
   showSensing: boolean;
   isPlaying: boolean;
   selectedZoneId: string | null;
@@ -348,12 +355,12 @@ export interface SpatialSandbox3DProps {
 
 export function SpatialSandbox3D({
   typology,
-  density,
-  bottleneckWidth,
-  pressure,
-  effectiveRate,
-  showFlow,
-  showHeat,
+  soundLevel,
+  lightLevel,
+  hapticLevel,
+  showSound,
+  showLight,
+  showHaptics,
   showSensing,
   isPlaying,
   selectedZoneId,
@@ -365,12 +372,12 @@ export function SpatialSandbox3D({
   const mountRef = useRef<HTMLDivElement | null>(null);
   const propsRef = useRef({
     typology,
-    density,
-    bottleneckWidth,
-    pressure,
-    effectiveRate,
-    showFlow,
-    showHeat,
+    soundLevel,
+    lightLevel,
+    hapticLevel,
+    showSound,
+    showLight,
+    showHaptics,
     showSensing,
     isPlaying,
     selectedZoneId,
@@ -382,12 +389,12 @@ export function SpatialSandbox3D({
   useEffect(() => {
     propsRef.current = {
       typology,
-      density,
-      bottleneckWidth,
-      pressure,
-      effectiveRate,
-      showFlow,
-      showHeat,
+      soundLevel,
+      lightLevel,
+      hapticLevel,
+      showSound,
+      showLight,
+      showHaptics,
       showSensing,
       isPlaying,
       selectedZoneId,
@@ -397,12 +404,12 @@ export function SpatialSandbox3D({
     };
   }, [
     typology,
-    density,
-    bottleneckWidth,
-    pressure,
-    effectiveRate,
-    showFlow,
-    showHeat,
+    soundLevel,
+    lightLevel,
+    hapticLevel,
+    showSound,
+    showLight,
+    showHaptics,
     showSensing,
     isPlaying,
     selectedZoneId,
@@ -667,17 +674,17 @@ export function SpatialSandbox3D({
     scene.add(fluidWire);
     baseDisposables.push(fluidGeo, fluidMat, fluidWireMat);
 
-    // Soft additive base wash plane under the doorway pinch so even low pressure reads crisply
+    // Soft radial ambient light pool texture used by both focal & threshold light cues
     const pinchGlowCanvas = document.createElement('canvas');
     pinchGlowCanvas.width = 256;
     pinchGlowCanvas.height = 256;
     const pCtx = pinchGlowCanvas.getContext('2d');
     if (pCtx) {
-      const g = pCtx.createRadialGradient(128, 128, 10, 128, 128, 124);
-      g.addColorStop(0, 'rgba(255, 69, 0, 0.36)');
-      g.addColorStop(0.45, 'rgba(255, 136, 172, 0.24)');
-      g.addColorStop(0.75, 'rgba(0, 47, 167, 0.1)');
-      g.addColorStop(1, 'rgba(0, 47, 167, 0)');
+      const g = pCtx.createRadialGradient(128, 128, 8, 128, 128, 124);
+      g.addColorStop(0, 'rgba(255, 224, 178, 0.62)');
+      g.addColorStop(0.45, 'rgba(255, 198, 132, 0.28)');
+      g.addColorStop(0.75, 'rgba(130, 170, 255, 0.12)');
+      g.addColorStop(1, 'rgba(130, 170, 255, 0)');
       pCtx.fillStyle = g;
       pCtx.fillRect(0, 0, 256, 256);
     }
@@ -689,13 +696,155 @@ export function SpatialSandbox3D({
       depthWrite: false,
       opacity: 0.65,
     });
-    const pinchGlowGeo = new THREE.PlaneGeometry(5.2, 4.4);
+    const pinchGlowGeo = new THREE.PlaneGeometry(5.6, 4.8);
     const pinchGlow = new THREE.Mesh(pinchGlowGeo, pinchGlowMat);
     pinchGlow.rotation.x = -Math.PI / 2;
-    pinchGlow.position.set(toWorldX(WALL_X - 18), 0.022, toWorldZ(CENTER_Y));
+    pinchGlow.position.set(toWorldX(WALL_X - 18), 0.024, toWorldZ(CENTER_Y));
     pinchGlow.renderOrder = 1;
     scene.add(pinchGlow);
-    baseDisposables.push(pinchGlowTex, pinchGlowMat, pinchGlowGeo);
+
+    const attLightPoolMat = new THREE.MeshBasicMaterial({
+      map: pinchGlowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.65,
+    });
+    const attLightPool = new THREE.Mesh(pinchGlowGeo, attLightPoolMat);
+    attLightPool.rotation.x = -Math.PI / 2;
+    attLightPool.position.set(
+      toWorldX(propsRef.current.typology.secondaryAttraction.x),
+      0.024,
+      toWorldZ(propsRef.current.typology.secondaryAttraction.y)
+    );
+    attLightPool.renderOrder = 1;
+    scene.add(attLightPool);
+
+    // Subtle open-ended luminous light cones hovering over threshold and focal pedestal
+    const lightConeGeo = new THREE.CylinderGeometry(0.45, 2.35, 3.6, 28, 1, true);
+    const lightConeMatDoor = new THREE.MeshBasicMaterial({
+      color: '#FFD29D',
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const lightConeMatAtt = new THREE.MeshBasicMaterial({
+      color: '#C8DCFF',
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const lightConeDoor = new THREE.Mesh(lightConeGeo, lightConeMatDoor);
+    lightConeDoor.position.set(toWorldX(WALL_X - 18), 1.82, toWorldZ(CENTER_Y));
+    lightConeDoor.renderOrder = 4;
+    scene.add(lightConeDoor);
+
+    const lightConeAtt = new THREE.Mesh(lightConeGeo, lightConeMatAtt);
+    lightConeAtt.position.set(
+      toWorldX(propsRef.current.typology.secondaryAttraction.x),
+      1.82,
+      toWorldZ(propsRef.current.typology.secondaryAttraction.y)
+    );
+    lightConeAtt.renderOrder = 4;
+    scene.add(lightConeAtt);
+
+    // -----------------------------------------------------------------------
+    // Sound Layer: Concentric Acoustic Ripple Rings (2 emitters x 4 rings)
+    // -----------------------------------------------------------------------
+    const SOUND_RINGS_PER_ORIGIN = 4;
+    const soundRingGeo = new THREE.RingGeometry(0.88, 1.0, 48);
+    soundRingGeo.rotateX(-Math.PI / 2);
+    const soundRings: Array<{
+      mesh: THREE.Mesh;
+      mat: THREE.MeshBasicMaterial;
+      origin: 'door' | 'att';
+      phaseOffset: number;
+    }> = [];
+    for (const origin of ['door', 'att'] as const) {
+      for (let k = 0; k < SOUND_RINGS_PER_ORIGIN; k++) {
+        const sMat = new THREE.MeshBasicMaterial({
+          color: '#002FA7',
+          transparent: true,
+          opacity: 0.55,
+          depthWrite: false,
+        });
+        const sMesh = new THREE.Mesh(soundRingGeo, sMat);
+        sMesh.position.y = 0.056 + k * 0.004;
+        sMesh.renderOrder = 5;
+        scene.add(sMesh);
+        soundRings.push({
+          mesh: sMesh,
+          mat: sMat,
+          origin,
+          phaseOffset: k / SOUND_RINGS_PER_ORIGIN,
+        });
+        baseDisposables.push(sMat);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Haptics Layer: Tactile Floor Pad Grid (InstancedMesh around threshold & pedestal)
+    // -----------------------------------------------------------------------
+    const HAPTIC_GRID_DOOR_COLS = 5;
+    const HAPTIC_GRID_DOOR_ROWS = 7;
+    const HAPTIC_GRID_ATT_COLS = 5;
+    const HAPTIC_GRID_ATT_ROWS = 5;
+    const HAPTIC_COUNT =
+      HAPTIC_GRID_DOOR_COLS * HAPTIC_GRID_DOOR_ROWS +
+      HAPTIC_GRID_ATT_COLS * HAPTIC_GRID_ATT_ROWS;
+    const hapticPadGeo = new THREE.BoxGeometry(0.46, 0.036, 0.46);
+    const hapticPadMat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      roughness: 0.42,
+      metalness: 0.14,
+    });
+    const hapticPadMesh = new THREE.InstancedMesh(hapticPadGeo, hapticPadMat, HAPTIC_COUNT);
+    hapticPadMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    hapticPadMesh.frustumCulled = false;
+    hapticPadMesh.renderOrder = 1;
+    scene.add(hapticPadMesh);
+
+    const hapticPads: Array<{ wx: number; wz: number; isAtt: boolean; localX: number; localZ: number }> = [];
+    for (let cx = 0; cx < HAPTIC_GRID_DOOR_COLS; cx++) {
+      for (let rz = 0; rz < HAPTIC_GRID_DOOR_ROWS; rz++) {
+        const lx = (cx - (HAPTIC_GRID_DOOR_COLS - 1) / 2) * 0.62;
+        const lz = (rz - (HAPTIC_GRID_DOOR_ROWS - 1) / 2) * 0.62;
+        hapticPads.push({
+          wx: toWorldX(WALL_X - 28) + lx,
+          wz: toWorldZ(CENTER_Y) + lz,
+          isAtt: false,
+          localX: lx,
+          localZ: lz,
+        });
+      }
+    }
+    for (let cx = 0; cx < HAPTIC_GRID_ATT_COLS; cx++) {
+      for (let rz = 0; rz < HAPTIC_GRID_ATT_ROWS; rz++) {
+        const lx = (cx - (HAPTIC_GRID_ATT_COLS - 1) / 2) * 0.62;
+        const lz = (rz - (HAPTIC_GRID_ATT_ROWS - 1) / 2) * 0.62;
+        hapticPads.push({
+          wx: toWorldX(propsRef.current.typology.secondaryAttraction.x) + lx,
+          wz: toWorldZ(propsRef.current.typology.secondaryAttraction.y) + lz,
+          isAtt: true,
+          localX: lx,
+          localZ: lz,
+        });
+      }
+    }
+
+    baseDisposables.push(
+      pinchGlowTex,
+      pinchGlowMat,
+      pinchGlowGeo,
+      attLightPoolMat,
+      lightConeGeo,
+      lightConeMatDoor,
+      lightConeMatAtt,
+      soundRingGeo,
+      hapticPadGeo,
+      hapticPadMat
+    );
 
     // -----------------------------------------------------------------------
     // Low-Poly Articulated Walking Figures (5 InstancedMesh draw calls)
@@ -1086,20 +1235,13 @@ export function SpatialSandbox3D({
       };
     };
 
-    const initialCount = Math.min(
-      MAX_AGENTS,
-      Math.max(30, Math.round(propsRef.current.density * 1.15))
-    );
-    for (let i = 0; i < initialCount; i++) agents.push(makeAgent(true));
+    const AMBIENT_VISITOR_COUNT = 54;
+    for (let i = 0; i < AMBIENT_VISITOR_COUNT; i++) agents.push(makeAgent(true));
 
     rebuildTypologyRef.current = (next: FloorplanTypology) => {
       buildTypology(next);
       agents.length = 0;
-      const count = Math.min(
-        MAX_AGENTS,
-        Math.max(30, Math.round(propsRef.current.density * 1.15))
-      );
-      for (let i = 0; i < count; i++) agents.push(makeAgent(true));
+      for (let i = 0; i < AMBIENT_VISITOR_COUNT; i++) agents.push(makeAgent(true));
     };
 
     // -----------------------------------------------------------------------
@@ -1184,8 +1326,10 @@ export function SpatialSandbox3D({
     ro.observe(mount);
 
     // Damped dynamic visual states
-    let smoothGapPx = propsRef.current.bottleneckWidth * 36;
-    let smoothFluidMix = propsRef.current.showHeat ? 1 : 0;
+    let smoothGapPx = propsRef.current.typology.defaultWidth * 36;
+    let smoothSoundMix = propsRef.current.showSound ? 1 : 0;
+    let smoothLightMix = propsRef.current.showLight ? 1 : 0;
+    let smoothHapticMix = propsRef.current.showHaptics ? 1 : 0;
     let smoothSensingMix = propsRef.current.showSensing ? 1 : 0;
 
     // Animation timing & software-WebGL pacing
@@ -1214,12 +1358,21 @@ export function SpatialSandbox3D({
       frameId = window.setTimeout(poll, 5);
     }
 
-    // Update the dynamic liquid surface heights + vertex colors + analytical normals
-    const updateFluidSurface = (timeSec: number, pressure: number, rate: number, vis: number, t: FloorplanTypology) => {
-      fluidMesh.visible = vis > 0.01;
-      fluidWire.visible = vis > 0.01;
-      pinchGlow.visible = vis > 0.01;
-      if (vis <= 0.01) return;
+    // Update the dynamic liquid sensory field driven by sound, light, and haptics
+    const updateFluidSurface = (
+      timeSec: number,
+      soundNorm: number,
+      lightNorm: number,
+      hapticNorm: number,
+      soundVis: number,
+      lightVis: number,
+      hapticVis: number,
+      t: FloorplanTypology
+    ) => {
+      const sensoryVis = Math.max(soundVis * 0.9, lightVis * 0.65, hapticVis * 0.72);
+      fluidMesh.visible = sensoryVis > 0.02;
+      fluidWire.visible = sensoryVis > 0.02;
+      if (sensoryVis <= 0.02) return;
 
       const doorX = toWorldX(WALL_X - 18);
       const doorZ = toWorldZ(CENTER_Y);
@@ -1227,14 +1380,14 @@ export function SpatialSandbox3D({
       const attZ = toWorldZ(t.secondaryAttraction.y);
       const entX = toWorldX(t.entrancePoint.x + 12);
       const entZ = toWorldZ(t.entrancePoint.y - 26);
-      const extX = toWorldX(t.exitPoint.x - 10);
-      const extZ = toWorldZ(t.exitPoint.y - 26);
 
-      const pinchAmp = (0.34 + pressure * 0.96) * vis;
-      const pinchSigmaSq = 2.6 + pressure * 2.2;
-      const attAmp = (0.14 + clamp01(rate / 120) * 0.34) * vis;
-      const entAmp = (0.1 + clamp01(rate / 120) * 0.24) * vis;
-      const extAmp = (0.08 + clamp01(rate / 120) * 0.18) * vis;
+      const combinedStimulus = clamp01(
+        (soundNorm * soundVis + lightNorm * lightVis * 0.75 + hapticNorm * hapticVis * 0.85) / 1.8
+      );
+      const doorAmp = (0.12 + combinedStimulus * 0.52) * sensoryVis;
+      const attAmp = (0.18 + (soundNorm * soundVis * 0.45 + lightNorm * lightVis * 0.35 + hapticNorm * hapticVis * 0.35)) * sensoryVis;
+      const entAmp = (0.06 + lightNorm * lightVis * 0.18) * sensoryVis;
+      const waveSpeed = 1.6 + soundNorm * 2.4;
 
       const cols = fluidGeo.attributes.color as THREE.BufferAttribute;
 
@@ -1242,37 +1395,38 @@ export function SpatialSandbox3D({
         const vx = fluidPos.getX(i);
         const vz = fluidPos.getZ(i);
 
-        // Soft asymmetric liquid swell pressing upstream against the central dividing wall
-        const dxDoor = vx - doorX;
-        const dzDoor = vz - doorZ;
-        const skew = dxDoor > 0 ? 1.55 : 0.72;
-        const rDoorSq = dxDoor * dxDoor * skew + dzDoor * dzDoor * 1.15;
-        const hDoor = pinchAmp * Math.exp(-rDoorSq / pinchSigmaSq);
+        const rDoor = Math.hypot(vx - doorX, vz - doorZ);
+        const hDoor = doorAmp * Math.exp(-(rDoor * rDoor) / (3.2 + combinedStimulus * 2.2));
 
-        // Gentle secondary mounds
-        const rAttSq = (vx - attX) * (vx - attX) + (vz - attZ) * (vz - attZ);
-        const hAtt = attAmp * Math.exp(-rAttSq / 2.4);
+        const rAtt = Math.hypot(vx - attX, vz - attZ);
+        const hAtt = attAmp * Math.exp(-(rAtt * rAtt) / 3.0);
 
-        const rEntSq = (vx - entX) * (vx - entX) + (vz - entZ) * (vz - entZ);
-        const hEnt = entAmp * Math.exp(-rEntSq / 1.8);
+        const rEnt = Math.hypot(vx - entX, vz - entZ);
+        const hEnt = entAmp * Math.exp(-(rEnt * rEnt) / 2.2);
 
-        const rExtSq = (vx - extX) * (vx - extX) + (vz - extZ) * (vz - extZ);
-        const hExt = extAmp * Math.exp(-rExtSq / 1.5);
+        const baseH = hDoor + hAtt + hEnt;
 
-        const baseH = hDoor + hAtt + hEnt + hExt;
+        // Acoustic concentric ripples modulated by sound level
+        const acousticRipple =
+          soundVis *
+          (Math.sin(rAtt * 3.1 - timeSec * waveSpeed) * Math.exp(-rAtt * 0.32) +
+            Math.sin(rDoor * 2.8 - timeSec * waveSpeed * 0.9) * Math.exp(-rDoor * 0.34)) *
+          (0.025 + soundNorm * 0.085);
 
-        // Organic liquid meniscus ripple scaled by local pressure energy
-        const wave =
-          (Math.sin(vx * 1.35 + timeSec * 1.9) * Math.cos(vz * 1.65 - timeSec * 1.35) * 0.045 +
-            Math.sin((vx - vz) * 2.1 - timeSec * 2.2) * 0.02) *
-          clamp01(baseH * 1.7) *
-          vis;
+        // Subtle tactile grid shimmer modulated by haptics
+        const tactileWave =
+          hapticVis *
+          Math.sin(vx * 2.6 + timeSec * 1.4) *
+          Math.cos(vz * 2.6 - timeSec * 1.2) *
+          hapticNorm *
+          0.022 *
+          clamp01(baseH * 2.0);
 
-        const h = Math.max(0, baseH + wave);
+        const h = Math.max(0, baseH + acousticRipple + tactileWave);
         fluidPos.setY(i, h);
 
-        // Color blend across Klein Blue -> Blossom Pink -> Signal Orange
-        const tone = clamp01((h / 0.92) * 0.95 + pressure * 0.16 * clamp01(hDoor * 2));
+        // Colour blend across Klein Blue -> Blossom Pink -> Signal Orange
+        const tone = clamp01((h / 0.85) * 0.88 + combinedStimulus * 0.25 * clamp01(baseH * 2.1));
         blendLiquidColor(tone, _color);
         cols.setXYZ(i, _color.r, _color.g, _color.b);
       }
@@ -1281,11 +1435,8 @@ export function SpatialSandbox3D({
       cols.needsUpdate = true;
       fluidGeo.computeVertexNormals();
 
-      fluidMat.opacity = 0.28 + vis * (0.28 + clamp01(pressure) * 0.16);
-      fluidWireMat.opacity = vis * 0.075;
-      pinchGlowMat.opacity = vis * (0.35 + clamp01(pressure) * 0.45);
-      const glowScale = 0.8 + pressure * 0.52;
-      pinchGlow.scale.set(glowScale, glowScale, 1);
+      fluidMat.opacity = 0.16 + sensoryVis * (0.28 + combinedStimulus * 0.2);
+      fluidWireMat.opacity = sensoryVis * 0.08;
     };
 
     const tick = () => {
@@ -1310,8 +1461,8 @@ export function SpatialSandbox3D({
       }
       controls.update();
 
-      // Smoothly damp central dividing wall gap width
-      const targetGapPx = p.bottleneckWidth * 36;
+      // Smoothly damp central dividing wall gap width to the typology default opening
+      const targetGapPx = p.typology.defaultWidth * 36;
       smoothGapPx = THREE.MathUtils.damp(smoothGapPx, targetGapPx, 10, dt);
       const gapWorldHalf = (smoothGapPx / 2) * SCALE;
       const wallZTop = toWorldZ(WALL_TOP);
@@ -1332,11 +1483,83 @@ export function SpatialSandbox3D({
 
       thresholdBar.scale.set(1, 1, Math.max(0.1, gapWorldHalf * 2));
 
-      // Smoothly damp liquid & sensing overlay visibility
-      smoothFluidMix = THREE.MathUtils.damp(smoothFluidMix, p.showHeat ? 1 : 0, 6.5, dt);
+      // Normalized sensory parameters
+      const soundNorm = clamp01((p.soundLevel - 30) / 60);
+      const lightNorm = clamp01((p.lightLevel - 10) / 90);
+      const hapticNorm = clamp01(p.hapticLevel / 100);
+
+      // Smoothly damp each sensory layer's visibility
+      smoothSoundMix = THREE.MathUtils.damp(smoothSoundMix, p.showSound ? 1 : 0, 7.0, dt);
+      smoothLightMix = THREE.MathUtils.damp(smoothLightMix, p.showLight ? 1 : 0, 7.0, dt);
+      smoothHapticMix = THREE.MathUtils.damp(smoothHapticMix, p.showHaptics ? 1 : 0, 7.0, dt);
       smoothSensingMix = THREE.MathUtils.damp(smoothSensingMix, p.showSensing ? 1 : 0, 7.5, dt);
 
-      updateFluidSurface(elapsed, p.pressure, p.effectiveRate, smoothFluidMix, p.typology);
+      const attWX = toWorldX(p.typology.secondaryAttraction.x);
+      const attWZ = toWorldZ(p.typology.secondaryAttraction.y);
+      const doorWX = toWorldX(WALL_X - 18);
+      const doorWZ = toWorldZ(CENTER_Y);
+
+      updateFluidSurface(
+        elapsed,
+        soundNorm,
+        lightNorm,
+        hapticNorm,
+        smoothSoundMix,
+        smoothLightMix,
+        smoothHapticMix,
+        p.typology
+      );
+
+      // Update Sound concentric ripple rings
+      for (const sr of soundRings) {
+        sr.mesh.visible = smoothSoundMix > 0.02;
+        if (!sr.mesh.visible) continue;
+        const speed = 0.28 + soundNorm * 0.42;
+        const cycle = (elapsed * speed + sr.phaseOffset) % 1;
+        const maxR = (sr.origin === 'att' ? 2.6 : 2.3) + soundNorm * 1.65;
+        const radius = 0.36 + cycle * maxR;
+        const ox = sr.origin === 'att' ? attWX : doorWX;
+        const oz = sr.origin === 'att' ? attWZ : doorWZ;
+        sr.mesh.position.set(ox, 0.056 + sr.phaseOffset * 0.01, oz);
+        sr.mesh.scale.set(radius, radius, 1);
+        blendLiquidColor(clamp01(soundNorm * 0.85 + 0.08), _color);
+        sr.mat.color.copy(_color);
+        sr.mat.opacity = smoothSoundMix * (1 - cycle) * (0.28 + soundNorm * 0.48);
+      }
+
+      // Update Light pools, overhead luminous cones & key light warmth/intensity
+      const lightVis = smoothLightMix > 0.02;
+      pinchGlow.visible = lightVis;
+      attLightPool.visible = lightVis;
+      lightConeDoor.visible = lightVis;
+      lightConeAtt.visible = lightVis;
+      if (lightVis) {
+        const poolScale = 0.72 + lightNorm * 0.65;
+        pinchGlow.position.set(doorWX, 0.024, doorWZ);
+        pinchGlow.scale.set(poolScale, poolScale, 1);
+        pinchGlowMat.opacity = smoothLightMix * (0.22 + lightNorm * 0.62);
+
+        attLightPool.position.set(attWX, 0.024, attWZ);
+        attLightPool.scale.set(poolScale * 1.05, poolScale * 1.05, 1);
+        attLightPoolMat.opacity = smoothLightMix * (0.25 + lightNorm * 0.65);
+
+        const coneScale = 0.78 + lightNorm * 0.34;
+        lightConeDoor.position.set(doorWX, 1.82, doorWZ);
+        lightConeDoor.scale.set(coneScale, 1, coneScale);
+        lightConeMatDoor.color.copy(_colLightBeamCalm).lerp(_colLightBeamWarm, lightNorm);
+        lightConeMatDoor.opacity = smoothLightMix * (0.06 + lightNorm * 0.16);
+
+        lightConeAtt.position.set(attWX, 1.82, attWZ);
+        lightConeAtt.scale.set(coneScale * 1.05, 1, coneScale * 1.05);
+        lightConeMatAtt.color.copy(_colLightBeamCalm).lerp(_colLightBeamWarm, lightNorm * 0.85);
+        lightConeMatAtt.opacity = smoothLightMix * (0.07 + lightNorm * 0.18);
+
+        keyLight.intensity = THREE.MathUtils.damp(keyLight.intensity, 1.32 + lightNorm * 0.92, 6, dt);
+        keyLight.color.copy(_colKeyCool).lerp(_colKeyWarm, lightNorm * 0.9);
+      } else {
+        keyLight.intensity = THREE.MathUtils.damp(keyLight.intensity, 1.72, 6, dt);
+        keyLight.color.copy(_colKeyWarm).lerp(_colKeyCool, 0.3);
+      }
 
       // Update Privacy sanctuary volume height & opacity
       if (privacyBlockMesh && privacyEdgesMesh) {
@@ -1371,12 +1594,9 @@ export function SpatialSandbox3D({
       });
 
       // Update visitor crowd simulation & articulated low-poly walkers
-      for (const m of walkerMeshes) m.visible = p.showFlow;
-      if (p.showFlow) {
-        const targetCount = Math.min(
-          MAX_AGENTS,
-          Math.max(24, Math.round(p.density * (0.7 + p.pressure * 0.85)))
-        );
+      for (const m of walkerMeshes) m.visible = true;
+      {
+        const targetCount = 54;
         while (agents.length < targetCount) agents.push(makeAgent(false));
         if (agents.length > targetCount) agents.length = targetCount;
 
@@ -1424,13 +1644,13 @@ export function SpatialSandbox3D({
             let desiredVx = (dx / dist) * a.speed;
             let desiredVy = (dy / dist) * a.speed;
 
-            const distToDoor = Math.hypot(WALL_X - a.x, CENTER_Y - a.y);
-            let localCrowd = 0;
-            if (distToDoor < 105 && a.x < WALL_X + 16) {
-              const slowdown = Math.max(0.26, 1 - p.pressure * 0.52);
-              desiredVx *= slowdown;
-              desiredVy *= slowdown;
-              localCrowd = Math.max(0, (105 - distToDoor) / 105) * p.pressure;
+            const distToAtt = Math.hypot(att.x - a.x, att.y - a.y);
+            let sensoryPause = 0;
+            if (distToAtt < 86 && (p.showSound || p.showLight || p.showHaptics)) {
+              const calmEngage = 0.25 + (lightNorm * 0.2 + hapticNorm * 0.25);
+              desiredVx *= 1 - calmEngage * 0.42;
+              desiredVy *= 1 - calmEngage * 0.42;
+              sensoryPause = Math.max(0, (86 - distToAtt) / 86) * soundNorm * 0.65;
             }
 
             let sepX = 0;
@@ -1473,7 +1693,7 @@ export function SpatialSandbox3D({
 
             a.x = Math.max(LEFT_WALL + 10, Math.min(RIGHT_WALL - 10, a.x));
             a.y = Math.max(WALL_TOP + 10, Math.min(WALL_BOTTOM - 10, a.y));
-            a.stalled = localCrowd;
+            a.stalled = sensoryPause;
 
             // Smooth heading rotation along actual movement direction
             const curSpeed = Math.hypot(a.vx, a.vy);
@@ -1598,6 +1818,51 @@ export function SpatialSandbox3D({
         }
       }
 
+      // Update Haptics tactile floor pad grid (pulses with hapticLevel + nearby visitor footsteps)
+      hapticPadMesh.visible = smoothHapticMix > 0.02;
+      if (hapticPadMesh.visible) {
+        const pulseSpeed = 2.6 + hapticNorm * 3.8;
+        for (let k = 0; k < hapticPads.length; k++) {
+          const pad = hapticPads[k];
+          const px = pad.isAtt ? attWX + pad.localX : doorWX - 0.2 + pad.localX;
+          const pz = pad.isAtt ? attWZ + pad.localZ : doorWZ + pad.localZ;
+
+          let footstep = 0;
+          for (let ai = 0; ai < agents.length; ai++) {
+            const ag = agents[ai];
+            const dSq = (toWorldX(ag.x) - px) ** 2 + (toWorldZ(ag.y) - pz) ** 2;
+            if (dSq < 0.72) {
+              const hit = 1 - Math.sqrt(dSq) / 0.85;
+              if (hit > footstep) footstep = hit;
+            }
+          }
+
+          const ripple =
+            (Math.sin(elapsed * pulseSpeed - Math.hypot(pad.localX, pad.localZ) * 1.9) * 0.5 +
+              0.5) *
+            hapticNorm *
+            0.55;
+          const intensity = clamp01(footstep * (0.45 + hapticNorm * 0.7) + ripple);
+          const padScaleY = Math.max(0.05, smoothHapticMix * (0.7 + intensity * 3.2));
+
+          _pos.set(px, 0.02 + padScaleY * 0.018, pz);
+          _euler.set(0, 0, 0);
+          _quat.setFromEuler(_euler);
+          _scl.set(1, padScaleY, 1);
+          _rootMat.compose(_pos, _quat, _scl);
+          hapticPadMesh.setMatrixAt(k, _rootMat);
+
+          if (intensity < 0.5) {
+            _color.copy(_colPadIdle).lerp(_colPadActive, intensity * 2);
+          } else {
+            _color.copy(_colPadActive).lerp(_colPadPeak, (intensity - 0.5) * 2);
+          }
+          hapticPadMesh.setColorAt(k, _color);
+        }
+        hapticPadMesh.instanceMatrix.needsUpdate = true;
+        if (hapticPadMesh.instanceColor) hapticPadMesh.instanceColor.needsUpdate = true;
+      }
+
       renderer.render(scene, camera);
 
       if (isSoftwareGl) {
@@ -1641,7 +1906,7 @@ export function SpatialSandbox3D({
         ref={mountRef}
         className="h-full w-full cursor-grab active:cursor-grabbing"
         role="img"
-        aria-label={`${typology.name} isometric 3D floorplan simulation showing bottleneck width of ${bottleneckWidth.toFixed(1)} metres`}
+        aria-label={`${typology.name} isometric 3D sensory interface simulation showing sound (${soundLevel} dB), light (${lightLevel}%), haptics (${hapticLevel}%), and unsensed consent boundaries`}
       />
       <span className="pointer-events-none absolute bottom-3 right-4 font-mono text-[10px] tracking-[0.02em] text-[#6B6B65]">
         {compact ? 'Drag to tilt' : 'Drag to tilt · Double-click to reset view'}

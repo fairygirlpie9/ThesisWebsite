@@ -9,7 +9,7 @@ interface SpatialSandboxPreviewProps {
 
 export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps) {
   const typology = FLOORPLAN_TYPOLOGIES.museum;
-  const [density, setDensity] = useState(typology.defaultDensity);
+  const [intensity, setIntensity] = useState(50); // 0 to 100 %
   const [isPlaying, setIsPlaying] = useState(true);
 
   useEffect(() => {
@@ -19,32 +19,26 @@ export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps
     }
   }, []);
 
-  const stats = useMemo(() => {
-    const demandFactor = typology.hourlyDemand[typology.defaultHour - 9] ?? 1;
-    const effectiveRate = density * demandFactor;
-    const peoplePerMetre = Math.round(effectiveRate / Math.max(0.8, typology.defaultWidth));
-    const pressure = Math.min(1.35, peoplePerMetre / 46);
+  const derived = useMemo(() => {
+    const soundLevel = Math.round(30 + (intensity / 100) * 60);
+    const lightLevel = Math.round(10 + (intensity / 100) * 90);
+    const hapticLevel = intensity;
 
     const statusLabel =
-      peoplePerMetre < 18
-        ? 'Free flow'
-        : peoplePerMetre < 31
-          ? 'Busy, moving'
-          : peoplePerMetre < 44
-            ? 'Bottleneck forming'
-            : 'Stalled threshold';
+      intensity < 34
+        ? 'Calm'
+        : intensity < 64
+          ? 'Engaging'
+          : intensity < 82
+            ? 'Stimulating'
+            : 'High sensory load';
 
-    return {
-      effectiveRate: Math.round(effectiveRate),
-      peoplePerMetre,
-      pressure,
-      statusLabel,
-    };
-  }, [density, typology]);
+    return { soundLevel, lightLevel, hapticLevel, statusLabel };
+  }, [intensity]);
 
   return (
     <section
-      aria-label="Live spatial sandbox preview"
+      aria-label="Live sensory sandbox preview"
       className="border-t border-[#111111] py-10 sm:py-12"
     >
       <div className="grid grid-cols-1 border border-[#111111] bg-[#FFFFFF] lg:grid-cols-12">
@@ -52,13 +46,13 @@ export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps
           <SpatialSandbox3D
             compact
             typology={typology}
-            density={density}
-            bottleneckWidth={typology.defaultWidth}
-            pressure={stats.pressure}
-            effectiveRate={stats.effectiveRate}
-            showFlow
-            showHeat
-            showSensing={false}
+            soundLevel={derived.soundLevel}
+            lightLevel={derived.lightLevel}
+            hapticLevel={derived.hapticLevel}
+            showSound
+            showLight
+            showHaptics
+            showSensing
             isPlaying={isPlaying}
             selectedZoneId={null}
             selectedSensorId={null}
@@ -69,12 +63,12 @@ export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps
 
         <div className="flex flex-col justify-between gap-6 p-6 sm:p-7 lg:col-span-4">
           <div>
-            <p className="font-mono text-[11px] text-[#4F4F4B]">Live sandbox preview</p>
+            <p className="font-mono text-[11px] text-[#4F4F4B]">Live sensory preview</p>
             <h2 className="mt-2 font-expanded text-2xl font-semibold tracking-[-0.025em] text-[#111111]">
-              Adjust footfall
+              Explore sensory cues
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#4F4F4B]">
-              Watch how visitor volume builds pressure and slows walking flow in a museum wing.
+              See how sound, light, and tactile feedback shape a public space while keeping rest zones unsensed.
             </p>
           </div>
 
@@ -82,39 +76,39 @@ export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps
             <div>
               <div className="mb-2.5 flex items-baseline justify-between gap-2">
                 <label
-                  htmlFor="preview-slider-density"
+                  htmlFor="preview-slider-intensity"
                   className="font-mono text-xs text-[#111111]"
                 >
-                  Footfall density
+                  Sensory intensity
                 </label>
                 <span className="font-mono text-sm font-medium tabular-nums text-[#111111]">
-                  {density} <span className="text-xs text-[#4F4F4B]">/ min</span>
+                  {intensity} <span className="text-xs text-[#4F4F4B]">%</span>
                 </span>
               </div>
               <input
-                id="preview-slider-density"
+                id="preview-slider-intensity"
                 type="range"
-                min={15}
-                max={120}
+                min={0}
+                max={100}
                 step={1}
-                value={density}
-                onChange={(e) => setDensity(Number(e.target.value))}
+                value={intensity}
+                onChange={(e) => setIntensity(Number(e.target.value))}
                 className="draft-slider"
               />
             </div>
 
             <div className="flex items-baseline justify-between border-t border-[#D4D4CE] pt-3 font-mono text-xs">
               <span className="tabular-nums text-[#4F4F4B]">
-                {stats.peoplePerMetre} p/min·m
+                {derived.soundLevel} dB · {derived.lightLevel}% light
               </span>
               <span
                 className={
-                  stats.peoplePerMetre >= 31
+                  intensity >= 64
                     ? 'font-medium text-[#002FA7]'
                     : 'font-medium text-[#111111]'
                 }
               >
-                {stats.statusLabel}
+                {derived.statusLabel}
               </span>
             </div>
           </div>

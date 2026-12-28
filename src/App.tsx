@@ -66,7 +66,7 @@ export default function App() {
 
     const labelMap: Record<PageId, string> = {
       overview: 'Loading',
-      sandbox: 'Spatial sandbox',
+      sandbox: 'Sensory sandbox',
       thesis: 'Thesis map',
       diagnostic: 'Diagnostic',
       'field-notes': 'Field notes',
@@ -171,7 +171,7 @@ export default function App() {
                 <p>
                   This practice-based PhD at King’s College London (ADAPT-AI) explores how AI-enabled sensory interfaces can deepen public engagement in cultural spaces, from museums and heritage sites to parks and shared civic venues. Rather than chasing novelty tech or passive crowd-counting, the research looks at how light, sound, ambient sensing, and responsive physical objects can invite curiosity, connection, and reflection in public spaces without increasing surveillance.
                 </p>
-                <p className="text-[#4F4F4B]">
+                <p>
                   Through hands-on field prototyping, the work tests lightweight, low-cost hardware and human-centred design methods alongside strict consent boundaries, proving what visitors actually respond to before organisations invest in permanent installations. Alongside doctoral research, the lab collaborates with exhibition studios, cultural venues, and innovation teams on sensory R&amp;D, ambient sensing strategy, and ongoing critical-friend advisory.
                 </p>
               </div>
@@ -233,10 +233,10 @@ export default function App() {
           <div className="page-enter py-12 sm:py-16">
             <div className="mb-10 border-b border-[#111111] pb-8">
               <h1 className="font-expanded text-[clamp(2.2rem,5vw,4.2rem)] font-semibold leading-[0.95] tracking-[-0.025em] text-[#111111] [text-wrap:balance]">
-                Spatial friction sandbox.
+                Sensory interface sandbox.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-[#4F4F4B]">
-                Adjust peak time, footfall, and doorway width across three venue types.
+                Explore sound, light, haptic cues, and consent boundaries across three public venue types.
               </p>
             </div>
             <SpatialSandbox onRequestAudit={(context) => openContact(context)} />
