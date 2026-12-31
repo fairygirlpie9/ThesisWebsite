@@ -53,15 +53,9 @@ const CHANNELS: ChannelConfig[] = [
   },
 ];
 
-function buildSparkPath(
-  rows: EnviroLogRow[],
-  limitIdx: number,
-  channel: ChannelConfig,
-  width: number,
-  height: number
-): { path: string; lastX: number; lastY: number } {
-  if (rows.length === 0) return { path: '', lastX: 0, lastY: height / 2 };
+const SITE_ORDER: LogLocation[] = ['pony_farm', 'dinosaurs', 'terraces'];
 
+function getChannelBounds(rows: EnviroLogRow[], channel: ChannelConfig): { min: number; span: number } {
   let min = Infinity;
   let max = -Infinity;
   for (let i = 0; i < rows.length; i++) {
@@ -69,10 +63,25 @@ function buildSparkPath(
     if (v < min) min = v;
     if (v > max) max = v;
   }
-  const span = Math.max(max - min, 0.001);
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return { min: 0, span: 1 };
+  return { min, span: Math.max(max - min, 0.001) };
+}
+
+function buildSparkPath(
+  rows: EnviroLogRow[],
+  limitIdx: number,
+  channel: ChannelConfig,
+  width: number,
+  height: number,
+  bounds?: { min: number; span: number },
+  denomOverride?: number
+): { path: string; lastX: number; lastY: number } {
+  if (rows.length === 0 || limitIdx < 0) return { path: '', lastX: 0, lastY: height / 2 };
+
+  const { min, span } = bounds ?? getChannelBounds(rows, channel);
   const padY = 8;
   const usableH = height - padY * 2;
-  const denom = Math.max(rows.length - 1, 1);
+  const denom = Math.max(denomOverride ?? rows.length - 1, 1);
 
   const end = Math.min(limitIdx, rows.length - 1);
   let d = '';
@@ -103,10 +112,46 @@ export function EnviroLogReplay() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const terminalRef = useRef<HTMLDivElement | null>(null);
 
+  const rowsBySite = useMemo(() => {
+    const grouped: Record<LogLocation, EnviroLogRow[]> = {
+      pony_farm: [],
+      dinosaurs: [],
+      terraces: [],
+    };
+    for (const row of ENVIRO_LOG_ROWS) {
+      grouped[row.location].push(row);
+    }
+    return grouped;
+  }, []);
+
+  const maxSiteRows = useMemo(
+    () =>
+      Math.max(
+        rowsBySite.pony_farm.length,
+        rowsBySite.dinosaurs.length,
+        rowsBySite.terraces.length,
+        1
+      ),
+    [rowsBySite]
+  );
+
   const filteredRows = useMemo(() => {
     if (scope === 'all') return ENVIRO_LOG_ROWS;
-    return ENVIRO_LOG_ROWS.filter((row) => row.location === scope);
-  }, [scope]);
+    return rowsBySite[scope];
+  }, [scope, rowsBySite]);
+
+  const activeSiteCounts = useMemo(() => {
+    const counts: Record<LogLocation, number> = {
+      pony_farm: 0,
+      dinosaurs: 0,
+      terraces: 0,
+    };
+    const end = Math.min(cursor, filteredRows.length - 1);
+    for (let i = 0; i <= end; i++) {
+      counts[filteredRows[i].location] += 1;
+    }
+    return counts;
+  }, [filteredRows, cursor]);
 
   // Start gentle live replay once the reader scrolls this panel into view
   useEffect(() => {
@@ -379,11 +424,48 @@ export function EnviroLogReplay() {
           </div>
         </div>
 
+        {/* Site Colour Legend (shown when viewing all three sites overlaid) */}
+        {scope === 'all' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D4D4CE] bg-[#FFFFFF] px-4 py-2.5 sm:px-5">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 font-mono text-[11px] text-[#111111]">
+              {SITE_ORDER.map((loc) => {
+                const meta = ENVIRO_LOG_META[loc];
+                const total = rowsBySite[loc].length;
+                const active = activeRow?.location === loc;
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => switchScope(loc)}
+                    className={`inline-flex items-center gap-2 cursor-pointer transition-opacity ${
+                      active ? 'opacity-100 font-medium' : 'opacity-80 hover:opacity-100'
+                    }`}
+                  >
+                    <span
+                      className="inline-block h-[3px] w-4 shrink-0"
+                      style={{ backgroundColor: meta.accent }}
+                      aria-hidden="true"
+                    />
+                    <span>{loc === 'dinosaurs' ? 'Dinosaurs' : loc === 'terraces' ? 'Terraces' : meta.label}</span>
+                    <span className="tabular-nums text-[#4F4F4B]">({total})</span>
+                  </button>
+                );
+              })}
+            </div>
+            <span className="font-mono text-[11px] text-[#4F4F4B]">
+              Shared scale across all three sites
+            </span>
+          </div>
+        )}
+
         {/* Synchronized Multi-Channel Oscilloscope Sparklines */}
         <div className="grid grid-cols-1 border-b border-[#111111] sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#D4D4CE]">
           {CHANNELS.map((ch) => {
             const val = activeRow ? activeRow[ch.key] : 0;
-            const spark = buildSparkPath(filteredRows, cursor, ch, 260, 60);
+            const sharedBounds =
+              scope === 'all' ? getChannelBounds(ENVIRO_LOG_ROWS, ch) : getChannelBounds(filteredRows, ch);
+            const activeValueColor =
+              scope === 'all' && activeRow ? ENVIRO_LOG_META[activeRow.location].accent : ch.color;
 
             return (
               <div key={ch.key} className="p-4 sm:p-5 bg-[#FFFFFF]">
@@ -391,7 +473,10 @@ export function EnviroLogReplay() {
                   <span className="font-mono text-[11px] text-[#4F4F4B]">
                     {ch.label}
                   </span>
-                  <span className="font-mono text-sm font-semibold tabular-nums text-[#111111]">
+                  <span
+                    className="font-mono text-sm font-semibold tabular-nums"
+                    style={{ color: activeValueColor }}
+                  >
                     {ch.format(val)}{' '}
                     <span className="text-[11px] font-normal text-[#4F4F4B]">
                       {ch.unit}
@@ -400,34 +485,136 @@ export function EnviroLogReplay() {
                 </div>
 
                 <svg
-                  viewBox="0 0 260 60"
-                  className="mt-2.5 h-15 w-full overflow-visible"
+                  viewBox="0 0 260 68"
+                  className="mt-2.5 h-[68px] w-full overflow-visible"
                   aria-hidden="true"
                 >
                   <line
                     x1="0"
-                    y1="30"
+                    y1="34"
                     x2="260"
-                    y2="30"
+                    y2="34"
                     stroke="#EAEAE6"
                     strokeWidth="1"
                   />
-                  {spark.path && (
-                    <path
-                      d={spark.path}
-                      fill="none"
-                      stroke={ch.color}
-                      strokeWidth="1.75"
-                      strokeLinejoin="round"
-                    />
+
+                  {scope === 'all' ? (
+                    SITE_ORDER.map((loc) => {
+                      const siteRows = rowsBySite[loc];
+                      const accent = ENVIRO_LOG_META[loc].accent;
+                      const fullSpark = buildSparkPath(
+                        siteRows,
+                        siteRows.length - 1,
+                        ch,
+                        260,
+                        68,
+                        sharedBounds,
+                        maxSiteRows - 1
+                      );
+                      const playedIdx = activeSiteCounts[loc] - 1;
+                      const activeSpark =
+                        playedIdx >= 0
+                          ? buildSparkPath(
+                              siteRows,
+                              playedIdx,
+                              ch,
+                              260,
+                              68,
+                              sharedBounds,
+                              maxSiteRows - 1
+                            )
+                          : null;
+                      const isCurrentSite = activeRow?.location === loc;
+
+                      return (
+                        <g key={loc}>
+                          {fullSpark.path && (
+                            <path
+                              d={fullSpark.path}
+                              fill="none"
+                              stroke={accent}
+                              strokeOpacity={0.22}
+                              strokeWidth="1.25"
+                              strokeLinejoin="round"
+                            />
+                          )}
+                          {activeSpark?.path && (
+                            <path
+                              d={activeSpark.path}
+                              fill="none"
+                              stroke={accent}
+                              strokeWidth={isCurrentSite ? '2' : '1.5'}
+                              strokeLinejoin="round"
+                            />
+                          )}
+                          {isCurrentSite && activeSpark && playedIdx >= 0 && (
+                            <circle
+                              cx={activeSpark.lastX}
+                              cy={activeSpark.lastY}
+                              r="3.4"
+                              fill={accent}
+                            />
+                          )}
+                        </g>
+                      );
+                    })
+                  ) : (
+                    (() => {
+                      const siteAccent = ENVIRO_LOG_META[scope].accent;
+                      const fullSpark = buildSparkPath(
+                        filteredRows,
+                        filteredRows.length - 1,
+                        ch,
+                        260,
+                        68,
+                        sharedBounds
+                      );
+                      const spark = buildSparkPath(
+                        filteredRows,
+                        cursor,
+                        ch,
+                        260,
+                        68,
+                        sharedBounds
+                      );
+                      return (
+                        <>
+                          {fullSpark.path && (
+                            <path
+                              d={fullSpark.path}
+                              fill="none"
+                              stroke={siteAccent}
+                              strokeOpacity={0.2}
+                              strokeWidth="1.25"
+                              strokeLinejoin="round"
+                            />
+                          )}
+                          {spark.path && (
+                            <path
+                              d={spark.path}
+                              fill="none"
+                              stroke={siteAccent}
+                              strokeWidth="1.85"
+                              strokeLinejoin="round"
+                            />
+                          )}
+                          <circle
+                            cx={spark.lastX}
+                            cy={spark.lastY}
+                            r="3.2"
+                            fill={siteAccent}
+                          />
+                        </>
+                      );
+                    })()
                   )}
-                  <circle
-                    cx={spark.lastX}
-                    cy={spark.lastY}
-                    r="3.2"
-                    fill={ch.color}
-                  />
                 </svg>
+
+                {scope === 'all' && (
+                  <div className="mt-1.5 font-mono text-[10px] tabular-nums text-[#6B6B65]">
+                    Range: {sharedBounds.min.toFixed(ch.key === 'tempCorrectedC' ? 1 : 0)} to {(sharedBounds.min + sharedBounds.span).toFixed(ch.key === 'tempCorrectedC' ? 1 : 0)} {ch.unit}
+                  </div>
+                )}
               </div>
             );
           })}

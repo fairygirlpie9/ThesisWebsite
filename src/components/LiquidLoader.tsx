@@ -76,7 +76,7 @@ export function LiquidLoader({ onComplete }: LiquidLoaderProps) {
       role="status"
       aria-live="polite"
       aria-label="Loading Danielle Royer site"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#F7F7F5]/95 backdrop-blur-md overflow-hidden cursor-pointer transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#F7F7F5] overflow-hidden cursor-pointer transition-opacity duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         exiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >

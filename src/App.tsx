@@ -132,7 +132,7 @@ export default function App() {
 
               <div className="mt-10 grid grid-cols-1 gap-6 border-t border-[#111111] pt-6 md:grid-cols-12 md:items-end">
                 <p className="md:col-span-7 text-lg leading-relaxed text-[#111111]">
-                  A practice-based doctoral lab exploring ambient sensing, spatial flow, and consent across museums, parks, and shared civic venues.
+                  A practice-based PhD and advisory lab testing adaptive light, sound, and ambient-sensing prototypes for public spaces without adding surveillance.
                 </p>
 
                 <div className="md:col-span-5 flex flex-wrap md:justify-end gap-3">
@@ -157,7 +157,7 @@ export default function App() {
             </section>
 
             {/* Compact live sandbox preview directly above What I do */}
-            <SpatialSandboxPreview onOpenFull={() => navigate('sandbox')} />
+            <SpatialSandboxPreview ready={!showLoader} onOpenFull={() => navigate('sandbox')} />
 
             {/* Concise two-paragraph overview of the project */}
             <section
@@ -169,10 +169,10 @@ export default function App() {
               </h2>
               <div className="max-w-3xl space-y-5 text-base sm:text-[17px] leading-relaxed text-[#111111]">
                 <p>
-                  This practice-based PhD at King’s College London (ADAPT-AI) explores how AI-enabled sensory interfaces can deepen public engagement in cultural spaces, from museums and heritage sites to parks and shared civic venues. Rather than chasing novelty tech or passive crowd-counting, the research looks at how light, sound, ambient sensing, and responsive physical objects can invite curiosity, connection, and reflection in public spaces without increasing surveillance.
+                  This practice-based PhD at King’s College London (ADAPT-AI) explores how AI-enabled sensory interfaces can deepen public engagement in cultural spaces, from museums and heritage sites to parks and shared civic venues. This research looks at how light, sound, and ambient sensing can invite curiosity, connection, and reflection in public spaces without increasing surveillance.
                 </p>
                 <p>
-                  Through hands-on field prototyping, the work tests lightweight, low-cost hardware and human-centred design methods alongside strict consent boundaries, proving what visitors actually respond to before organisations invest in permanent installations. Alongside doctoral research, the lab collaborates with exhibition studios, cultural venues, and innovation teams on sensory R&amp;D, ambient sensing strategy, and ongoing critical-friend advisory.
+                  Through hands-on field prototyping, the work tests lightweight, low-cost hardware and human-centred design methods, proving what visitors actually respond to before organisations invest in permanent installations. Alongside doctoral research, the lab collaborates with exhibition studios, cultural venues, and innovation teams on sensory R&amp;D, ambient sensing strategy, and ongoing critical-friend advisory.
                 </p>
               </div>
             </section>
@@ -196,7 +196,7 @@ export default function App() {
                     {
                       page: 'diagnostic' as PageId,
                       title: 'Diagnostic',
-                      summary: 'Get a starting hypothesis in three questions.',
+                      summary: 'Get a starting hypothesis in two questions.',
                     },
                     {
                       page: 'field-notes' as PageId,
@@ -263,65 +263,91 @@ export default function App() {
         {activePage === 'field-notes' && <FieldNotesSection />}
       </main>
 
-      {/* Quiet, authoritative Footer */}
-      <footer className="relative z-10 border-t border-[#111111] bg-[#EAEAE6]">
-        <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:items-end">
-            <div className="md:col-span-8 space-y-4">
-              <p className="font-semi-expanded text-xl sm:text-2xl font-semibold leading-snug tracking-tight text-[#111111]">
-                Background in facilitation and inclusive design at Tate Modern, UAL, and NFTS StoryFutures.
-              </p>
-              <p className="text-sm font-medium text-[#111111]">
-                Winner of the 2025 Toyota Racing Development Award for Best in Real Time Analytics.
-              </p>
-              <p className="font-mono text-xs leading-relaxed text-[#4F4F4B]">
-                Currently accepting spatial diagnostic advisory engagements alongside doctoral research at King’s.
+      {/* Clean, structured editorial Footer */}
+      <footer className="relative z-10 border-t border-[#111111] bg-[#FFFFFF]">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          {/* Top callout & direct contact */}
+          <div className="grid grid-cols-1 gap-8 py-14 sm:py-16 md:grid-cols-12 md:items-center">
+            <div className="md:col-span-7 space-y-3">
+              <h2 className="font-display text-[clamp(1.65rem,3vw,2.35rem)] font-semibold leading-[1.08] tracking-[-0.025em] text-[#111111]">
+                Working on an adaptive public space?
+              </h2>
+              <p className="max-w-xl text-[15px] leading-relaxed text-[#4F4F4B]">
+                Open to advisory collaborations and R&amp;D partnerships alongside doctoral research at King’s College London.
               </p>
             </div>
 
-            <div className="md:col-span-4 flex flex-col items-start md:items-end gap-3">
+            <div className="md:col-span-5 flex flex-col items-start md:items-end gap-3">
+              <button
+                type="button"
+                onClick={() => openContact()}
+                className="inline-flex items-center gap-2 bg-[#111111] px-5 py-2.5 text-sm font-medium text-[#F7F7F5] hover:bg-[#FF4500] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Mail className="h-4 w-4" />
+                Book a 20-min call
+              </button>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className="inline-flex items-center gap-2 font-mono text-sm font-medium text-[#111111] underline underline-offset-4 hover:text-[#002FA7] transition-colors"
+                className="text-sm font-medium text-[#111111] hover:text-[#002FA7] transition-colors"
               >
-                <Mail className="h-3.5 w-3.5" />
                 {CONTACT_EMAIL}
               </a>
-              <div className="flex flex-wrap md:justify-end items-center gap-4 pt-1">
-                <button
-                  type="button"
-                  onClick={() => openContact()}
-                  className="bg-[#111111] px-5 py-2.5 text-xs font-medium text-[#F7F7F5] hover:bg-[#FF4500] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Book a call
-                </button>
-                <button
-                  type="button"
-                  onClick={() => navigate('overview')}
-                  className="text-xs font-mono text-[#4F4F4B] underline underline-offset-4 hover:text-[#111111] transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  Overview
-                </button>
-              </div>
             </div>
           </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-[#C2C2BA] pt-5 sm:flex-row sm:items-center sm:justify-between font-mono text-[11px] text-[#4F4F4B]">
-            <span>© 2026 Danielle Royer · Independent spatial diagnostic practice</span>
-            <div className="flex items-center gap-5">
-              <button
-                type="button"
-                onClick={() => setShowLoader(true)}
-                className="inline-flex items-center gap-1.5 text-[#4F4F4B] hover:text-[#FF4500] transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-3 w-3" />
-                Replay intro
-              </button>
-              <span className="inline-flex items-center gap-2">
-                <Plus className="h-3 w-3 text-[#111111]" strokeWidth={1.75} />
-                London, UK
-              </span>
+          {/* Structured 3-column metadata band */}
+          <div className="grid grid-cols-1 gap-8 border-t border-[#D4D4CE] py-10 sm:grid-cols-2 md:grid-cols-12">
+            <nav aria-label="Footer navigation" className="md:col-span-4 space-y-3">
+              <h3 className="text-xs font-medium text-[#4F4F4B]">Explore</h3>
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm text-[#111111]">
+                {(
+                  [
+                    { page: 'overview' as PageId, label: 'Overview' },
+                    { page: 'sandbox' as PageId, label: 'Sandbox' },
+                    { page: 'thesis' as PageId, label: 'Thesis map' },
+                    { page: 'diagnostic' as PageId, label: 'Diagnostic' },
+                    { page: 'field-notes' as PageId, label: 'Field notes' },
+                  ] as const
+                ).map((item) => (
+                  <li key={item.page}>
+                    <button
+                      type="button"
+                      onClick={() => navigate(item.page)}
+                      className="text-left hover:text-[#002FA7] transition-colors cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+
+            <div className="md:col-span-4 space-y-3">
+              <h3 className="text-xs font-medium text-[#4F4F4B]">Experience</h3>
+              <p className="text-sm leading-relaxed text-[#111111]">
+                Facilitation and inclusive design with Tate Modern, UAL, and NFTS StoryFutures.
+              </p>
             </div>
+
+            <div className="md:col-span-4 space-y-3">
+              <h3 className="text-xs font-medium text-[#4F4F4B]">Recognition</h3>
+              <p className="text-sm leading-relaxed text-[#111111]">
+                Winner of the 2025 Toyota Racing Development Award for Best in Real Time Analytics.
+              </p>
+            </div>
+          </div>
+
+          {/* Quiet bottom colophon */}
+          <div className="flex flex-col gap-3 border-t border-[#D4D4CE] py-6 sm:flex-row sm:items-center sm:justify-between text-xs text-[#4F4F4B]">
+            <span>© 2026 Danielle Royer · London, UK</span>
+            <button
+              type="button"
+              onClick={() => setShowLoader(true)}
+              className="inline-flex items-center gap-1.5 self-start sm:self-auto text-[#4F4F4B] hover:text-[#111111] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Replay intro
+            </button>
           </div>
         </div>
       </footer>

@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { FLOORPLAN_TYPOLOGIES } from '../data/siteData';
-import { SpatialSandbox3D } from './SpatialSandbox3D';
+
+const SpatialSandbox3D = lazy(() =>
+  import('./SpatialSandbox3D').then((m) => ({ default: m.SpatialSandbox3D }))
+);
 
 interface SpatialSandboxPreviewProps {
   onOpenFull: () => void;
+  ready?: boolean;
 }
 
-export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps) {
+export function SpatialSandboxPreview({ onOpenFull, ready = true }: SpatialSandboxPreviewProps) {
   const typology = FLOORPLAN_TYPOLOGIES.museum;
   const [intensity, setIntensity] = useState(50); // 0 to 100 %
   const [isPlaying, setIsPlaying] = useState(true);
@@ -43,22 +47,34 @@ export function SpatialSandboxPreview({ onOpenFull }: SpatialSandboxPreviewProps
     >
       <div className="grid grid-cols-1 border border-[#111111] bg-[#FFFFFF] lg:grid-cols-12">
         <div className="border-b border-[#111111] bg-[#F7F7F5] lg:col-span-8 lg:border-b-0 lg:border-r">
-          <SpatialSandbox3D
-            compact
-            typology={typology}
-            soundLevel={derived.soundLevel}
-            lightLevel={derived.lightLevel}
-            hapticLevel={derived.hapticLevel}
-            showSound
-            showLight
-            showHaptics
-            showSensing
-            isPlaying={isPlaying}
-            selectedZoneId={null}
-            selectedSensorId={null}
-            onSelectZone={() => {}}
-            onSelectSensor={() => {}}
-          />
+          {ready ? (
+            <Suspense
+              fallback={
+                <div className="flex h-[310px] w-full items-center justify-center bg-[#F7F7F5] sm:h-[360px]">
+                  <span className="font-mono text-[11px] text-[#6B6B65]">Loading 3D preview…</span>
+                </div>
+              }
+            >
+              <SpatialSandbox3D
+                compact
+                typology={typology}
+                soundLevel={derived.soundLevel}
+                lightLevel={derived.lightLevel}
+                hapticLevel={derived.hapticLevel}
+                showSound
+                showLight
+                showHaptics
+                showSensing
+                isPlaying={isPlaying}
+                selectedZoneId={null}
+                selectedSensorId={null}
+                onSelectZone={() => {}}
+                onSelectSensor={() => {}}
+              />
+            </Suspense>
+          ) : (
+            <div className="h-[310px] w-full bg-[#F7F7F5] sm:h-[360px]" aria-hidden="true" />
+          )}
         </div>
 
         <div className="flex flex-col justify-between gap-6 p-6 sm:p-7 lg:col-span-4">

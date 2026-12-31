@@ -75,8 +75,8 @@ export function LiquidPageWipe({ label, phaseOffset = 0 }: LiquidPageWipeProps) 
         phase === 'exit' ? 'opacity-0' : 'opacity-100'
       }`}
     >
-      {/* Frosted off-white wash letting ambient site colours breathe through */}
-      <div className="absolute inset-0 bg-[#F7F7F5]/82 backdrop-blur-md" />
+      {/* Crisp off-white wash behind the live liquid sphere */}
+      <div className="absolute inset-0 bg-[#F7F7F5]" />
 
       {/* Live morphing translucent liquid sphere */}
       <div

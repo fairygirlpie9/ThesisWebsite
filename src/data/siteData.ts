@@ -203,16 +203,16 @@ export const FLOORPLAN_TYPOLOGIES: Record<TypologyId, FloorplanTypology> = {
       },
       {
         id: 'animal-retreat',
-        label: 'Animal quiet refuge',
+        label: 'Quiet refuge zone',
         code: 'P1',
-        x: 52,
-        y: 52,
-        width: 175,
-        height: 92,
+        x: 524,
+        y: 332,
+        width: 124,
+        height: 76,
         kind: 'private',
-        frictionNote: 'Non-human flow boundary: visitor viewing closes softly when ambient noise breaches threshold.',
-        senseWhat: 'Ambient dB only (triggers gentle wayfinding prompt).',
-        leavePrivate: 'Zero public cameras or behavioural profiling.',
+        frictionNote: 'Intentionally omitted from flow optimisation; rest spaces near habitats need low-scrutiny shelter.',
+        senseWhat: 'Nothing sensed here.',
+        leavePrivate: 'Zero cameras or behavioural profiling.',
         baseWeight: 0.15,
       },
     ],
@@ -222,12 +222,12 @@ export const FLOORPLAN_TYPOLOGIES: Record<TypologyId, FloorplanTypology> = {
       { id: 's-z3', x: 745, y: 128, type: 'Optical line', purpose: 'Deck saturation warning for stewards', privacyNote: 'Aggregated per 5-minute window.' },
     ],
     privacyZone: {
-      x: 52,
-      y: 52,
-      w: 175,
-      h: 92,
-      label: 'Animal refuge zone',
-      rationale: 'Balances non-human shelter against visitor sightline demand.',
+      x: 524,
+      y: 332,
+      w: 124,
+      h: 76,
+      label: 'Quiet refuge zone',
+      rationale: 'Protected unmonitored rest area excluded from visitor tracking.',
     },
     contextHint: 'Buggy width, animal sightlines, and midday shade-seeking drive nonlinear surges.',
   },
@@ -395,13 +395,6 @@ export const THESIS_PILLARS: ThesisPillar[] = [
   },
 ];
 
-export const VENUE_OPTIONS = [
-  'Museum or gallery',
-  'Park or heritage site',
-  'Exhibition / pop-up',
-  'Civic or shared venue',
-] as const;
-
 export const HEADACHE_OPTIONS = [
   'Low visitor engagement',
   'Testing a sensory/AI idea',
@@ -415,7 +408,6 @@ export const DATA_OPTIONS = [
   'Live installation review',
 ] as const;
 
-export type VenueType = (typeof VENUE_OPTIONS)[number];
 export type HeadacheType = (typeof HEADACHE_OPTIONS)[number];
 export type ExistingDataType = (typeof DATA_OPTIONS)[number];
 
@@ -427,57 +419,135 @@ export interface DiagnosticResult {
   windowLabel: string;
 }
 
+const DIAGNOSTIC_MATRIX: Record<
+  HeadacheType,
+  Record<ExistingDataType, Omit<DiagnosticResult, 'windowLabel'>>
+> = {
+  'Low visitor engagement': {
+    'Early concept': {
+      hypothesis:
+        'Flat engagement rarely means the subject lacks appeal; it usually begins where thresholds fail to invite pause or curiosity. Before designing permanent hardware, spend a quiet afternoon observing where visitors already hesitate, gather, or turn back.',
+      firstExperiment:
+        'Run a two-hour observational walk-through with a sketch map, then place one temporary light or sound marker to test if passers-by slow down.',
+      guardrail:
+        'Count anonymous pauses and shared glances by hand; leave cameras, audio recording, and device tracking out of the concept phase.',
+      recommendedTrack: 'Sensory prototyping & R&D',
+    },
+    'Active R&D / prototype': {
+      hypothesis:
+        'A prototype that reads clearly in a studio can feel invisible or confusing inside a busy, noisy cultural space. Real visitor trials will show quickly whether the cue invites play or gets stepped right past.',
+      firstExperiment:
+        'Stage your prototype for one busy afternoon and tweak just one variable (brightness, audio level, or distance trigger) between morning and afternoon.',
+      guardrail:
+        'Keep interactions legible without login or sign-up, processing proximity locally so no visitor path is stored against an identity.',
+      recommendedTrack: 'Sensory prototyping & R&D',
+    },
+    'Live installation review': {
+      hypothesis:
+        'Drop-offs after launch often stem from sensory fatigue, unclear cues, or front-of-house teams switching off loud or finicky elements. Comparing staff instincts with light ambient patterns usually points straight to the fix.',
+      firstExperiment:
+        'Run a 30-minute debrief with gallery or venue staff alongside one day of anonymous footfall timing to separate design friction from maintenance issues.',
+      guardrail:
+        'Audit existing logs for accidental personal data retention and strip anything beyond aggregate time-of-day engagement bands.',
+      recommendedTrack: 'Advisory & critical friend',
+    },
+  },
+  'Testing a sensory/AI idea': {
+    'Early concept': {
+      hypothesis:
+        'Most AI-enabled concepts do not need live machine learning on day one to prove their creative value. Faking the intelligence first reveals whether visitors actually care about the response before you write a line of model code.',
+      firstExperiment:
+        'Set up a two-hour Wizard-of-Oz test where a designer triggers light or sound manually behind the scenes to gauge surprise and comfort.',
+      guardrail:
+        'Use no real microphones, cameras, or cloud APIs during discovery; treat visitor trust as part of the creative brief from the first sketch.',
+      recommendedTrack: 'Advisory & critical friend',
+    },
+    'Active R&D / prototype': {
+      hypothesis:
+        'Interactive prototypes often wobble between a neat bench demo and real daylight, weather, prams, and overlapping groups. Short, messy field runs expose edge cases far faster than another week in the lab.',
+      firstExperiment:
+        'Deploy a single low-cost node in one corner of the venue for 48 hours and log where triggers misfire, lag, or feel gimmicky.',
+      guardrail:
+        'Run inference on-device and discard raw frames or audio buffers immediately so only anonymous trigger events survive.',
+      recommendedTrack: 'Sensory prototyping & R&D',
+    },
+    'Live installation review': {
+      hypothesis:
+        'Once an AI installation is live, real visitor behaviour frequently drifts away from the studio script, turning subtle feedback into clutter or frustration. A calm critical review helps decide what to tune, simplify, or switch off.',
+      firstExperiment:
+        'Pair three hours of silent floor observation with a quick review of system logs to spot false triggers, dead zones, or visitor workarounds.',
+      guardrail:
+        'Confirm that vendor updates have not silently enabled cloud logging, facial inference, or longer data retention than agreed at launch.',
+      recommendedTrack: 'Advisory & critical friend',
+    },
+  },
+  'Privacy & consent concerns': {
+    'Early concept': {
+      hypothesis:
+        'Pushback around smart public tech usually reflects opaque hardware and unclear opt-out boundaries rather than dislike of responsive spaces. Agreeing what stays unsensed early saves expensive redesigns and reputational risk later.',
+      firstExperiment:
+        'Facilitate a 60-minute floorplan card-sort with staff marking where sensing feels welcome, where clear signage is needed, and which quiet zones stay off-limits.',
+      guardrail:
+        'Default to anonymous ambient proxies (CO2, dB, light, temperature) and protect seating or rest alcoves as permanent zero-sensor zones.',
+      recommendedTrack: 'Ambient sensing & consent',
+    },
+    'Active R&D / prototype': {
+      hypothesis:
+        'Teams often test hardware performance first and save plain-English consent signage until the week of opening. Testing how visitors notice, understand, and refuse your prototype now avoids unpleasant surprises in public.',
+      firstExperiment:
+        'Put a draft plain-language notice beside the prototype and ask ten passers-by what they think it senses, stores, and ignores.',
+      guardrail:
+        'Publish exact sensor specifications and confirm that stepping outside the active zone genuinely stops all data capture.',
+      recommendedTrack: 'Ambient sensing & consent',
+    },
+    'Live installation review': {
+      hypothesis:
+        'Even well-intentioned installations accumulate privacy creep as stakeholders ask for extra dashboards, cameras, or analytics over time. An independent review separates the data you actually use from what you collect just in case.',
+      firstExperiment:
+        'Map every live sensor stream against one real editorial or operational decision, then propose switching off anything without a clear owner.',
+      guardrail:
+        'Remove biometric, Wi-Fi/BLE probe, or raw audio pipelines that can be replaced with aggregate environmental or manual counts.',
+      recommendedTrack: 'Ambient sensing & consent',
+    },
+  },
+  'Choosing the right sensing tech': {
+    'Early concept': {
+      hypothesis:
+        'Cultural venues are frequently pitched invasive camera suites when two or three inexpensive ambient sensors answer the design question at a fraction of the cost and risk. Start from the human moment you want to support, not the hardware catalogue.',
+      firstExperiment:
+        'Write a one-page sensing brief comparing three options: manual observation, scalar ambient sensors, and low-resolution edge counting.',
+      guardrail:
+        'Rule out facial analysis, microphone transcription, and cross-visit tracking before shortlisting any vendor or kit.',
+      recommendedTrack: 'Ambient sensing & consent',
+    },
+    'Active R&D / prototype': {
+      hypothesis:
+        'Datasheets rarely tell you how a sensor behaves under glare, wind, cold ridges, or crowded winter coats. A short side-by-side field test quickly settles whether a cheap board is good enough or where calibration actually breaks.',
+      firstExperiment:
+        'Run a seven-day portable Raspberry Pi and low-res thermal or environmental rig alongside a 20-minute manual tally to validate accuracy.',
+      guardrail:
+        'Log readings locally to CSV with zero external telemetry so you can inspect raw reliability without streaming visitor data to third-party clouds.',
+      recommendedTrack: 'Sensory prototyping & R&D',
+    },
+    'Live installation review': {
+      hypothesis:
+        'Legacy installations often rely on fragile, over-specified kits that teams are reluctant to replace because no one trusts the alternatives. Benchmarking current hardware against simpler off-the-shelf sensors clarifies your lowest-risk upgrade path.',
+      firstExperiment:
+        'Audit one struggling sensor node for uptime, maintenance hours, and signal usefulness, then test a simpler replacement right beside it for a week.',
+      guardrail:
+        'Prefer vendor-neutral, locally processed hardware you can repair and inspect without locked-in cloud licences or opaque black-box models.',
+      recommendedTrack: 'Advisory & critical friend',
+    },
+  },
+};
+
 export function computeDiagnostic(
-  venue: VenueType,
   headache: HeadacheType,
   data: ExistingDataType
 ): DiagnosticResult {
-  const venueKey = venue.toLowerCase();
-
-  const stageClause =
-    data === 'Early concept'
-      ? 'At this early stage, a two-hour observational walk-through and low-cost mock-up will test whether visitors actually notice or care before any build budget is committed.'
-      : data === 'Active R&D / prototype'
-        ? 'With an active prototype in hand, short in-situ trials with mixed visitor groups will surface threshold confusion, sensory fatigue, or hardware quirks far faster than lab tests.'
-        : 'For a live installation, pairing a quick floor-staff debrief with anonymous ambient logs reveals where real visitor behaviour drifts from the original design brief.';
-
-  const headacheMap: Record<
-    HeadacheType,
-    { lead: string; exp: string; track: string; guardrail: string }
-  > = {
-    'Low visitor engagement': {
-      lead: `In a ${venueKey}, flat engagement rarely means the subject lacks appeal; it usually starts when passive sightlines fail to invite pause, curiosity, or shared response.`,
-      exp: 'Stage a temporary sound, light, or tactile cue near one threshold for a single afternoon and note where visitors slow down, look back, or invite others over.',
-      track: 'Sensory prototyping & R&D',
-      guardrail: 'Measure anonymous proximity or ambient response only, never facial expression analysis, device IDs, or individual dwell profiles.',
-    },
-    'Testing a sensory/AI idea': {
-      lead: `In a ${venueKey}, responsive AI concepts often stall in the gap between a neat studio demo and unpredictable weather, noise, prams, and overlapping visitors.`,
-      exp: 'Run a Wizard-of-Oz or single-node sensor prototype in a real corner of the space to check whether the response feels intuitive and calm rather than gimmicky.',
-      track: 'Sensory prototyping & R&D',
-      guardrail: 'Process any live signal locally on-device and drop raw frames immediately, keeping the interaction legible without identifying anyone.',
-    },
-    'Privacy & consent concerns': {
-      lead: `In a ${venueKey}, hesitation around smart or interactive tech usually reflects opaque hardware and unclear opt-out boundaries rather than resistance to responsive design itself.`,
-      exp: 'Host a 60-minute floorplan card-sort with staff and visitors marking where sensing feels welcome, where it needs clear signage, and which rest zones stay unsensed.',
-      track: 'Ambient sensing & consent',
-      guardrail: 'Default to anonymous ambient proxies (CO₂, dB, temperature, thermal crossing rates) and protect benches or quiet alcoves as zero-sensor zones.',
-    },
-    'Choosing the right sensing tech': {
-      lead: `In a ${venueKey}, venues are frequently pitched invasive camera suites when two or three inexpensive ambient sensors answer the design and engagement question at a fraction of the risk.`,
-      exp: 'Loan or assemble a portable Raspberry Pi environmental and low-res thermal test node for seven days to confirm what minimum signal genuinely informs your brief.',
-      track: 'Ambient sensing & consent',
-      guardrail: 'Choose scalar environmental and edge-aggregated line counts over biometric, microphone-transcription, or Wi-Fi/BLE tracking hardware.',
-    },
-  };
-
-  const entry = headacheMap[headache];
-
+  const entry = DIAGNOSTIC_MATRIX[headache][data];
   return {
-    hypothesis: `${entry.lead} ${stageClause}`,
-    firstExperiment: entry.exp,
-    guardrail: entry.guardrail,
-    recommendedTrack: entry.track,
+    ...entry,
     windowLabel: '20-minute scoping conversation',
   };
 }

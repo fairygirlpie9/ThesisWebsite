@@ -20,7 +20,7 @@ export function Header({ activePage, onNavigate, onBookCall }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[#111111] bg-[#F7F7F5]/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-40 border-b border-[#111111] bg-[#F7F7F5]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-8 px-5 sm:px-8">
         {/* Zone 1: Single text element wordmark */}
         <button

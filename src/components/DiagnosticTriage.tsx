@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { Check, Copy, ArrowRight } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useReveal } from '../hooks/useReveal';
 import {
   DATA_OPTIONS,
   HEADACHE_OPTIONS,
-  VENUE_OPTIONS,
   computeDiagnostic,
   type ExistingDataType,
   type HeadacheType,
-  type VenueType,
 } from '../data/siteData';
 
 interface DiagnosticTriageProps {
@@ -16,17 +14,14 @@ interface DiagnosticTriageProps {
 }
 
 export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
-  const [venue, setVenue] = useState<VenueType>(VENUE_OPTIONS[0]);
   const [headache, setHeadache] = useState<HeadacheType>(HEADACHE_OPTIONS[0]);
   const [existingData, setExistingData] = useState<ExistingDataType>(DATA_OPTIONS[0]);
-  const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
   const reveal = useReveal<HTMLElement>();
 
-  const result = computeDiagnostic(venue, headache, existingData);
+  const result = computeDiagnostic(headache, existingData);
 
   const briefText = [
-    `Space type: ${venue}`,
     `Core challenge: ${headache}`,
     `Current stage: ${existingData}`,
     ``,
@@ -54,43 +49,16 @@ export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
       className={`scroll-mt-24 border-t border-[#111111] py-20 lg:py-24 ${reveal.className}`}
     >
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-        {/* Left column: Intro + 3-question controls */}
+        {/* Left column: Intro + 2-question controls */}
         <div className="lg:col-span-5">
           <h2 className="font-expanded text-[clamp(2rem,3.6vw,3.1rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-[#111111] [text-wrap:balance]">
-            Three-question diagnostic
+            Two-question diagnostic
           </h2>
           <p className="mt-3 text-[15px] leading-relaxed text-[#4F4F4B]">
-            Pick three options for a starting hypothesis and first test.
+            Pick your challenge and stage for a starting hypothesis and practical first test. Specific site details are best worked through on the ground.
           </p>
 
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSubmitted(true);
-            }}
-            className="mt-8 space-y-5"
-          >
-            <div>
-              <label htmlFor="diag-venue" className="mb-2 block font-mono text-xs text-[#111111]">
-                Space type
-              </label>
-              <select
-                id="diag-venue"
-                value={venue}
-                onChange={(e) => {
-                  setVenue(e.target.value as VenueType);
-                  setCopied(false);
-                }}
-                className="w-full border-[1.5px] border-[#111111] bg-white px-4 py-3 text-sm font-medium text-[#111111] focus:border-[#002FA7] focus:outline-none cursor-pointer"
-              >
-                {VENUE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+          <div className="mt-8 space-y-5">
             <div>
               <label htmlFor="diag-headache" className="mb-2 block font-mono text-xs text-[#111111]">
                 Core challenge
@@ -132,25 +100,13 @@ export function DiagnosticTriage({ onBookWithBrief }: DiagnosticTriageProps) {
                 ))}
               </select>
             </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#111111] px-6 py-3 text-sm font-medium text-white hover:bg-[#002FA7] transition-colors cursor-pointer"
-              >
-                {submitted ? 'Update hypothesis' : 'Get my hypothesis'}
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
 
         {/* Right column: Crisp Diagnostic Output Sheet */}
         <div className="lg:col-span-7 lg:pt-9">
           <div className="border-[1.5px] border-[#111111] bg-white p-6 sm:p-8">
             <div className="border-b border-[#D4D4CE] pb-4 font-mono text-xs text-[#4F4F4B]">
-              <span>{venue}</span>
-              <span aria-hidden="true"> · </span>
               <span>{headache}</span>
               <span aria-hidden="true"> · </span>
               <span>{existingData}</span>
