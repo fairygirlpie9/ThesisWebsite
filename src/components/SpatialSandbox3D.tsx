@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { FloorZone, FloorplanTypology, SensorNode } from '../data/siteData';
 import { buildVenueProps, getVenueObstacles, type ObstacleBox } from '../utils/venueProps3D';
+import { buildFlowField, sampleFlowField, type FlowField } from '../utils/flowField';
 
 const PLAN_W = 900;
 const PLAN_H = 460;
@@ -120,6 +121,11 @@ interface Agent {
   stalled: number;
   scaleY: number;
   avoidSide: 1 | -1;
+  anchorX: number;
+  anchorY: number;
+  progressTimer: number;
+  stuckTime: number;
+  unstuckBoost: number;
 }
 
 function wrapAngleDiff(current: number, target: number): number {
@@ -1103,6 +1109,10 @@ export function SpatialSandbox3D({
 
     let updateVenueProps: ((elapsed: number) => void) | null = null;
     let venueObstacles: ObstacleBox[] = [];
+    let doorFlow: FlowField | null = null;
+    let attFlow: FlowField | null = null;
+    let exitFlow: FlowField | null = null;
+    const _flowVec = { x: 0, y: 0 };
 
     // Build / rebuild typology-specific geometry cleanly
     const clearTypology = () => {
@@ -1122,11 +1132,53 @@ export function SpatialSandbox3D({
       privacyEdgesMesh = null;
       updateVenueProps = null;
       venueObstacles = [];
+      doorFlow = null;
+      attFlow = null;
+      exitFlow = null;
     };
 
     const buildTypology = (t: FloorplanTypology) => {
       clearTypology();
       venueObstacles = getVenueObstacles(t.id);
+
+      // Build obstacle-aware BFS flow fields for smooth universal pathfinding across all 3 venues
+      const defaultGapPx = t.defaultWidth * 36;
+      const gapTopInit = CENTER_Y - defaultGapPx / 2 + 8;
+      const gapBottomInit = CENTER_Y + defaultGapPx / 2 - 8;
+      const commonFlow = {
+        originX: LEFT_WALL,
+        originY: WALL_TOP,
+        width: RIGHT_WALL - LEFT_WALL,
+        height: WALL_BOTTOM - WALL_TOP,
+        cellSize: 10,
+        wallX: WALL_X,
+        gapTop: gapTopInit,
+        gapBottom: gapBottomInit,
+        obstacles: venueObstacles,
+        privacyZone: t.privacyZone,
+      };
+      doorFlow = buildFlowField({
+        ...commonFlow,
+        goals: [
+          { x: WALL_X + 20, y: CENTER_Y - 12 },
+          { x: WALL_X + 20, y: CENTER_Y },
+          { x: WALL_X + 20, y: CENTER_Y + 12 },
+        ],
+      });
+      const att = t.secondaryAttraction;
+      const attGoals: Array<{ x: number; y: number }> = [];
+      for (let g = 0; g < 6; g++) {
+        const ang = Math.PI * (0.28 + (g / 5) * 0.62);
+        attGoals.push({
+          x: Math.max(LEFT_WALL + 20, Math.min(RIGHT_WALL - 20, att.x + Math.cos(ang) * 56)),
+          y: Math.max(WALL_TOP + 20, Math.min(WALL_BOTTOM - 20, att.y + Math.sin(ang) * 56)),
+        });
+      }
+      attFlow = buildFlowField({ ...commonFlow, goals: attGoals });
+      exitFlow = buildFlowField({
+        ...commonFlow,
+        goals: [{ x: t.exitPoint.x, y: t.exitPoint.y - 6 }],
+      });
 
       // Update crisp CAD floor deck texture
       currentDeckTex = createDeckTexture(t, maxAnisotropy);
@@ -1431,10 +1483,13 @@ export function SpatialSandbox3D({
       let startX = t.entrancePoint.x + (Math.random() - 0.5) * 42;
       let startY = t.entrancePoint.y - Math.random() * 18;
       if (randomPos) {
-        for (let tries = 0; tries < 28; tries++) {
+        const priv = t.privacyZone;
+        for (let tries = 0; tries < 36; tries++) {
           const cx = LEFT_WALL + 22 + Math.random() * (RIGHT_WALL - LEFT_WALL - 44);
           const cy = WALL_TOP + 22 + Math.random() * (WALL_BOTTOM - WALL_TOP - 44);
-          if (Math.abs(cx - WALL_X) > 16 && !isInsideObstacle(cx, cy, 4)) {
+          const inPriv =
+            cx > priv.x - 6 && cx < priv.x + priv.w + 6 && cy > priv.y - 6 && cy < priv.y + priv.h + 6;
+          if (Math.abs(cx - WALL_X) > 16 && !isInsideObstacle(cx, cy, 4) && !inPriv) {
             startX = cx;
             startY = cy;
             break;
@@ -1479,6 +1534,11 @@ export function SpatialSandbox3D({
         stalled: 0,
         scaleY: isWoman ? 0.84 + Math.random() * 0.17 : 0.91 + Math.random() * 0.2,
         avoidSide: Math.random() > 0.5 ? 1 : -1,
+        anchorX: startX,
+        anchorY: startY,
+        progressTimer: Math.random() * 0.4,
+        stuckTime: 0,
+        unstuckBoost: 0,
       };
     };
 
@@ -1847,93 +1907,100 @@ export function SpatialSandbox3D({
           const a = agents[i];
 
           if (p.isPlaying) {
-            let tx = WALL_X;
-            let ty = CENTER_Y + a.targetOffset * Math.max(12, smoothGapPx * 0.7);
+            // Determine active stage transition and sample universal BFS flow field
+            let dirX = 0;
+            let dirY = 0;
+            let activeField = doorFlow;
 
             if (a.stage === 'toDoor') {
-              tx = WALL_X + 18;
-              ty = Math.max(
-                gapTopPx,
-                Math.min(gapBottomPx, CENTER_Y + a.targetOffset * (smoothGapPx * 0.62))
-              );
-              // Keep zoo visitors moving along the open central boardwalk instead of straight into the penguin pond
-              if (p.typology.id === 'zoo' && a.y > 268) {
-                if (a.x < 220) {
-                  tx = 128 + a.targetOffset * 28;
-                  ty = 246 + a.targetOffset * 16;
-                } else if (a.x > 390 && a.x < WALL_X - 2) {
-                  tx = 422;
-                  ty = 236 + a.targetOffset * 14;
-                } else if (a.x <= 390) {
-                  tx = 290;
-                  ty = 248;
-                }
-              }
+              activeField = doorFlow;
               if (a.x > WALL_X + 12) {
                 a.stage = a.wantsAttraction ? 'toAttraction' : 'toExit';
+                a.stuckTime = 0;
               }
             } else if (a.stage === 'toAttraction') {
-              // Spread visitors smoothly along the open south / south-west viewing arc in front of the pedestal
-              const spread = ((i * 37) % 100) / 100;
-              const viewAng = Math.PI * (0.28 + spread * 0.62);
-              const viewR = 50 + (i % 3) * 8;
-              const wp = {
-                x: Math.max(LEFT_WALL + 20, Math.min(RIGHT_WALL - 20, att.x + Math.cos(viewAng) * viewR)),
-                y: Math.max(WALL_TOP + 20, Math.min(WALL_BOTTOM - 20, att.y + Math.sin(viewAng) * viewR)),
-              };
-              pushOutOfObstacles(wp);
-              // In the zoo, steer cleanly south of Tortoise Bench 2 before turning north to the viewing deck
-              if (p.typology.id === 'zoo' && a.x < 682 && a.y > 196) {
-                tx = 698;
-                ty = 246 + a.targetOffset * 20;
-              } else {
-                tx = wp.x;
-                ty = wp.y;
-                if (Math.hypot(tx - a.x, ty - a.y) < 34) {
-                  a.stage = 'toExit';
-                }
+              activeField = attFlow;
+              if (Math.hypot(att.x - a.x, att.y - a.y) < 74 && a.y > att.y + 18) {
+                a.stage = 'toExit';
+                a.stuckTime = 0;
               }
             } else {
-              tx = exit.x + a.targetOffset * 22;
-              ty = exit.y;
-              // Route smoothly around the east-wing open corridor instead of clipping trees or the refuge zone
-              if (p.typology.id === 'zoo') {
-                if (a.x < 692 && a.y < 238) {
-                  tx = 706;
-                  ty = 252 + a.targetOffset * 18;
-                } else if (a.y < 312 && a.x < 712) {
-                  tx = 738 + a.targetOffset * 16;
-                  ty = 316;
-                } else if (a.y < 318 && a.x > 792) {
-                  tx = 748;
-                  ty = 318;
-                }
-              }
-              if (Math.hypot(tx - a.x, ty - a.y) < 26) {
+              activeField = exitFlow;
+              if (Math.hypot(exit.x - a.x, exit.y - a.y) < 28) {
                 agents[i] = makeAgent(false);
                 continue;
               }
             }
 
-            const dx = tx - a.x;
-            const dy = ty - a.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            let desiredVx = (dx / dist) * a.speed;
-            let desiredVy = (dy / dist) * a.speed;
+            // Follow shortest obstacle-free route from the flow field (works cleanly for museum, zoo & concourse)
+            if (sampleFlowField(activeField, a.x, a.y, _flowVec)) {
+              dirX = _flowVec.x;
+              dirY = _flowVec.y;
+            } else {
+              const fbX = a.stage === 'toDoor' ? WALL_X + 18 : a.stage === 'toAttraction' ? att.x : exit.x;
+              const fbY = a.stage === 'toDoor' ? CENTER_Y : a.stage === 'toAttraction' ? att.y + 56 : exit.y;
+              const fd = Math.hypot(fbX - a.x, fbY - a.y) || 1;
+              dirX = (fbX - a.x) / fd;
+              dirY = (fbY - a.y) / fd;
+            }
+
+            // Gentle natural lateral lane variation when cruising freely
+            if (a.unstuckBoost <= 0) {
+              const perpX = -dirY;
+              const perpY = dirX;
+              dirX += perpX * a.targetOffset * 0.14;
+              dirY += perpY * a.targetOffset * 0.14;
+              const nMag = Math.hypot(dirX, dirY) || 1;
+              dirX /= nMag;
+              dirY /= nMag;
+            }
+
+            let desiredVx = dirX * a.speed * (a.unstuckBoost > 0 ? 1.25 : 1);
+            let desiredVy = dirY * a.speed * (a.unstuckBoost > 0 ? 1.25 : 1);
+
+            // Automatic self-correction when an agent stops making progress (crowd knot or tight corner)
+            if (a.unstuckBoost > 0) a.unstuckBoost = Math.max(0, a.unstuckBoost - dt);
+            a.progressTimer += dt;
+            if (a.progressTimer >= 0.5) {
+              const moved = Math.hypot(a.x - a.anchorX, a.y - a.anchorY);
+              if (moved > 8) {
+                a.stuckTime = 0;
+              } else {
+                a.stuckTime += a.progressTimer;
+                if (a.stuckTime > 0.85) {
+                  a.avoidSide = a.avoidSide === 1 ? -1 : 1;
+                  a.unstuckBoost = 0.75;
+                  // Add a clean perpendicular sidestep to slip past other visitors or corners
+                  a.vx += -dirY * a.avoidSide * 0.65;
+                  a.vy += dirX * a.avoidSide * 0.65;
+                }
+                if (a.stuckTime > 2.4) {
+                  if (a.stage === 'toAttraction') a.stage = 'toExit';
+                  else if (a.stage === 'toDoor') a.wantsAttraction = false;
+                }
+                if (a.stuckTime > 4.2) {
+                  agents[i] = makeAgent(false);
+                  continue;
+                }
+              }
+              a.anchorX = a.x;
+              a.anchorY = a.y;
+              a.progressTimer = 0;
+            }
 
             const distToAtt = Math.hypot(att.x - a.x, att.y - a.y);
             let sensoryPause = 0;
-            if (distToAtt < 86 && (p.showSound || p.showLight || p.showHaptics)) {
-              const calmEngage = 0.25 + (lightNorm * 0.2 + hapticNorm * 0.25);
-              desiredVx *= 1 - calmEngage * 0.36;
-              desiredVy *= 1 - calmEngage * 0.36;
+            if (distToAtt < 86 && (p.showSound || p.showLight || p.showHaptics) && a.unstuckBoost <= 0) {
+              const calmEngage = 0.22 + (lightNorm * 0.16 + hapticNorm * 0.2);
+              desiredVx *= 1 - calmEngage * 0.34;
+              desiredVy *= 1 - calmEngage * 0.34;
               sensoryPause = Math.max(0, (86 - distToAtt) / 86) * soundNorm * 0.65;
             }
 
-            // Smooth predictive avoidance near fences, enclosures, benches, displays, kiosks, trees & gates
+            // Light surface buffer near physical edges so shoulders keep comfortable clearance
             let obsX = 0;
             let obsY = 0;
-            const steerMargin = 20;
+            const steerMargin = 14;
             for (let k = 0; k < venueObstacles.length; k++) {
               const b = venueObstacles[k];
               const closestX = Math.max(b.x1, Math.min(b.x2, a.x));
@@ -1944,28 +2011,17 @@ export function SpatialSandbox3D({
               if (dSq > 0.001 && dSq < steerMargin * steerMargin) {
                 const d = Math.sqrt(dSq);
                 const push = (steerMargin - d) / steerMargin;
-                const nx = rx / d;
-                const ny = ry / d;
-                obsX += nx * push * 1.4;
-                obsY += ny * push * 1.4;
-                // Consistent per-agent tangent slide prevents corner jitter and clumping
-                const dotMove = desiredVx * nx + desiredVy * ny;
-                if (dotMove < 0.05) {
-                  const txVec = -ny;
-                  const tyVec = nx;
-                  const aligned = desiredVx * txVec + desiredVy * tyVec;
-                  const side = Math.abs(aligned) > 0.08 ? (aligned >= 0 ? 1 : -1) : a.avoidSide;
-                  obsX += txVec * side * push * 1.05;
-                  obsY += tyVec * side * push * 1.05;
-                }
+                obsX += (rx / d) * push * 0.95;
+                obsY += (ry / d) * push * 0.95;
               }
             }
 
-            // Full all-pairs crowd separation so visitors never stack onto the same pixel
+            // Full all-pairs crowd separation (temporarily relaxed during unstuck recovery so knots untangle fast)
             let sepX = 0;
             let sepY = 0;
-            const checkR = 20;
+            const checkR = a.unstuckBoost > 0 ? 12 : 19;
             const checkRSq = checkR * checkR;
+            const sepWeight = a.unstuckBoost > 0 ? 0.38 : 0.85;
             for (let j = 0; j < agents.length; j++) {
               if (i === j) continue;
               const b = agents[j];
@@ -1975,16 +2031,17 @@ export function SpatialSandbox3D({
               if (dSq > 0.01 && dSq < checkRSq) {
                 const d = Math.sqrt(dSq);
                 const push = (checkR - d) / checkR;
-                sepX += (ox / d) * push * 0.92;
-                sepY += (oy / d) * push * 0.92;
+                sepX += (ox / d) * push * sepWeight;
+                sepY += (oy / d) * push * sepWeight;
               }
             }
 
-            a.vx = a.vx * 0.78 + (desiredVx + sepX + obsX) * 0.22;
-            a.vy = a.vy * 0.78 + (desiredVy + sepY + obsY) * 0.22;
+            a.vx = a.vx * 0.76 + (desiredVx + sepX + obsX) * 0.24;
+            a.vy = a.vy * 0.76 + (desiredVy + sepY + obsY) * 0.24;
             const vMag = Math.hypot(a.vx, a.vy);
-            if (vMag > a.speed * 1.35) {
-              const s = (a.speed * 1.35) / vMag;
+            const maxV = a.speed * (a.unstuckBoost > 0 ? 1.55 : 1.32);
+            if (vMag > maxV) {
+              const s = maxV / vMag;
               a.vx *= s;
               a.vy *= s;
             }

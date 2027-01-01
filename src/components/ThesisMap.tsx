@@ -1,82 +1,155 @@
 import { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import { THESIS_PILLARS, type ThesisPillar } from '../data/siteData';
 import { useReveal } from '../hooks/useReveal';
+
+const MAP_W = 1120;
+const MAP_H = 480;
+const CENTER_X = MAP_W / 2;
+const CENTER_Y = MAP_H / 2;
+
+const NODE_POSITIONS: Record<ThesisPillar['id'], { x: number; y: number; code: string; curveCx: number; curveCy: number }> = {
+  spatial: { x: 220, y: 122, code: '01', curveCx: 390, curveCy: 148 },
+  governance: { x: 900, y: 122, code: '02', curveCx: 730, curveCy: 148 },
+  flow: { x: 220, y: 358, code: '03', curveCx: 390, curveCy: 332 },
+  sensing: { x: 900, y: 358, code: '04', curveCx: 730, curveCy: 332 },
+};
+
+const CROSS_LINKS: Array<[ThesisPillar['id'], ThesisPillar['id']]> = [
+  ['spatial', 'governance'],
+  ['spatial', 'flow'],
+  ['governance', 'sensing'],
+  ['flow', 'sensing'],
+];
 
 export function ThesisMap() {
   const [activeId, setActiveId] = useState<ThesisPillar['id']>('spatial');
   const active = THESIS_PILLARS.find((p) => p.id === activeId) ?? THESIS_PILLARS[0];
+  const activeMeta = NODE_POSITIONS[active.id];
   const reveal = useReveal<HTMLElement>();
-
-  const centerX = 450;
-  const centerY = 215;
 
   return (
     <section
       id="thesis-map"
       ref={reveal.ref}
-      className={`scroll-mt-24 border-t border-[#111111] py-20 lg:py-24 ${reveal.className}`}
+      className={`scroll-mt-24 border-t border-[#111111] py-16 lg:py-20 ${reveal.className}`}
     >
-      <div className="mb-10">
-        <h2 className="font-expanded text-[clamp(2rem,4vw,3.4rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-[#111111] [text-wrap:balance]">
-          Living thesis map
-        </h2>
+      <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-expanded text-[clamp(2rem,4vw,3.4rem)] font-semibold leading-[0.98] tracking-[-0.03em] text-[#111111] [text-wrap:balance]">
+            Living thesis map
+          </h2>
+          <p className="mt-3 max-w-2xl text-[15px] sm:text-base leading-relaxed text-[#4F4F4B]">
+            Select any research pillar on the diagram to read its claim, open question, methods, and consent boundary below.
+          </p>
+        </div>
       </div>
 
-      {/* Main Asymmetric Architecture: Graph left/top, Editorial Dossier right/bottom */}
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-stretch">
-        {/* Interactive Node Graph Canvas */}
-        <div className="lg:col-span-7 border-[1.5px] border-[#111111] bg-white drafting-cad-grid flex flex-col justify-center">
-          <div className="relative aspect-[900/430] w-full">
+      {/* Unified Full-Width Architectural Diagram + Breakdown Underneath */}
+      <div className="border-[1.5px] border-[#111111] bg-[#FFFFFF]">
+        {/* Expansive Full-Width Interactive SVG Constellation */}
+        <div className="relative w-full drafting-cad-grid overflow-hidden">
+          <div className="relative aspect-[1120/480] w-full min-h-[300px]">
             <svg
-              viewBox="0 0 900 430"
+              viewBox={`0 0 ${MAP_W} ${MAP_H}`}
               className="h-full w-full"
               role="img"
               aria-label="Interactive thesis map linking Public realm as interface to four doctoral research pillars"
             >
-              {/* Subtle reference crosshair */}
-              <line x1={centerX} y1={24} x2={centerX} y2={406} stroke="#111111" strokeOpacity="0.08" strokeDasharray="4 4" />
-              <line x1={24} y1={centerY} x2={876} y2={centerY} stroke="#111111" strokeOpacity="0.08" strokeDasharray="4 4" />
+              {/* Concentric architectural orbital rings */}
+              <circle cx={CENTER_X} cy={CENTER_Y} r="138" fill="none" stroke="#111111" strokeWidth="0.9" strokeOpacity="0.1" />
+              <circle cx={CENTER_X} cy={CENTER_Y} r="236" fill="none" stroke="#111111" strokeWidth="0.8" strokeOpacity="0.08" strokeDasharray="3 5" />
+              <circle cx={CENTER_X} cy={CENTER_Y} r="364" fill="none" stroke="#111111" strokeWidth="0.7" strokeOpacity="0.06" />
 
-              {/* Connection vectors from centre hub to each node */}
-              {THESIS_PILLARS.map((pillar) => {
-                const isSelected = pillar.id === activeId;
+              {/* Subtle axis reference hairlines */}
+              <line x1={CENTER_X} y1={22} x2={CENTER_X} y2={MAP_H - 22} stroke="#111111" strokeOpacity="0.1" strokeDasharray="4 6" />
+              <line x1={32} y1={CENTER_Y} x2={MAP_W - 32} y2={CENTER_Y} stroke="#111111" strokeOpacity="0.1" strokeDasharray="4 6" />
+
+              {/* Perimeter compass tick marks */}
+              {[
+                [CENTER_X, 22, CENTER_X, 34],
+                [CENTER_X, MAP_H - 34, CENTER_X, MAP_H - 22],
+                [32, CENTER_Y, 44, CENTER_Y],
+                [MAP_W - 44, CENTER_Y, MAP_W - 32, CENTER_Y],
+              ].map(([x1, y1, x2, y2], idx) => (
+                <line key={idx} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#111111" strokeWidth="1.2" strokeOpacity="0.35" />
+              ))}
+
+              {/* Subtle secondary links between neighbouring pillars */}
+              {CROSS_LINKS.map(([aId, bId]) => {
+                const a = NODE_POSITIONS[aId];
+                const b = NODE_POSITIONS[bId];
+                const touchesActive = aId === activeId || bId === activeId;
                 return (
                   <line
-                    key={`line-${pillar.id}`}
-                    x1={centerX}
-                    y1={centerY}
-                    x2={pillar.nodeX}
-                    y2={pillar.nodeY}
-                    stroke={isSelected ? '#002FA7' : '#111111'}
-                    strokeWidth={isSelected ? 2.4 : 1.2}
-                    strokeOpacity={isSelected ? 1 : 0.45}
+                    key={`${aId}-${bId}`}
+                    x1={a.x}
+                    y1={a.y}
+                    x2={b.x}
+                    y2={b.y}
+                    stroke={touchesActive ? '#002FA7' : '#111111'}
+                    strokeWidth={touchesActive ? 1.2 : 0.8}
+                    strokeOpacity={touchesActive ? 0.28 : 0.12}
+                    strokeDasharray="5 7"
                   />
                 );
               })}
 
-              {/* Central Anchor Hub */}
-              <g transform={`translate(${centerX}, ${centerY})`}>
-                <circle cx="0" cy="0" r="72" fill="#F7F7F5" stroke="#111111" strokeWidth="1.8" />
-                <circle cx="0" cy="0" r="64" fill="none" stroke="#111111" strokeWidth="0.6" strokeOpacity="0.25" strokeDasharray="2 3" />
-                <text x="0" y="-4" textAnchor="middle" className="fill-[#111111] font-mono text-[13px] font-medium">
+              {/* Primary curved vectors from central hub to each pillar */}
+              {THESIS_PILLARS.map((pillar) => {
+                const isSelected = pillar.id === activeId;
+                const pos = NODE_POSITIONS[pillar.id];
+                const pathD = `M ${CENTER_X} ${CENTER_Y} Q ${pos.curveCx} ${pos.curveCy} ${pos.x} ${pos.y}`;
+                return (
+                  <g key={`vec-${pillar.id}`}>
+                    <path
+                      d={pathD}
+                      fill="none"
+                      stroke={isSelected ? '#002FA7' : '#111111'}
+                      strokeWidth={isSelected ? 3 : 1.4}
+                      strokeOpacity={isSelected ? 1 : 0.35}
+                      className="transition-all duration-300"
+                    />
+                    {isSelected && (
+                      <circle
+                        cx={(CENTER_X + pos.curveCx * 2 + pos.x) / 4}
+                        cy={(CENTER_Y + pos.curveCy * 2 + pos.y) / 4}
+                        r="4.5"
+                        fill="#002FA7"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* Central Ink Anchor Hub */}
+              <g transform={`translate(${CENTER_X}, ${CENTER_Y})`}>
+                <circle cx="0" cy="0" r="90" fill="#111111" opacity="0.06" />
+                <circle cx="0" cy="0" r="78" fill="#111111" stroke="#111111" strokeWidth="2" />
+                <circle cx="0" cy="0" r="68" fill="none" stroke="#FFFFFF" strokeWidth="0.7" strokeOpacity="0.28" strokeDasharray="3 4" />
+                <text x="0" y="-12" textAnchor="middle" className="fill-[#FFFFFF]/70 font-mono text-[11px] tracking-[0.06em]">
+                  CORE THESIS
+                </text>
+                <text x="0" y="8" textAnchor="middle" className="fill-white font-display text-[17px] font-semibold">
                   Public realm
                 </text>
-                <text x="0" y="14" textAnchor="middle" className="fill-[#111111] font-mono text-[13px] font-medium">
+                <text x="0" y="28" textAnchor="middle" className="fill-white font-display text-[17px] font-semibold">
                   as interface
                 </text>
               </g>
 
-              {/* Clickable Pillar Nodes */}
+              {/* Interactive Pillar Nodes */}
               {THESIS_PILLARS.map((pillar) => {
                 const isSelected = pillar.id === activeId;
+                const pos = NODE_POSITIONS[pillar.id];
                 const lines = pillar.shortTitle.split('\n');
-                const boxW = 248;
-                const boxH = 74;
+                const boxW = 304;
+                const boxH = 114;
 
                 return (
                   <g
                     key={pillar.id}
-                    transform={`translate(${pillar.nodeX}, ${pillar.nodeY})`}
+                    transform={`translate(${pos.x}, ${pos.y})`}
                     role="button"
                     tabIndex={0}
                     aria-pressed={isSelected}
@@ -87,22 +160,64 @@ export function ThesisMap() {
                         setActiveId(pillar.id);
                       }
                     }}
-                    className="cursor-pointer outline-none focus-visible:[&>rect]:stroke-[#002FA7] focus-visible:[&>rect]:stroke-[3]"
+                    className="group cursor-pointer outline-none focus-visible:[&>.node-card]:stroke-[#002FA7] focus-visible:[&>.node-card]:stroke-[3]"
                   >
+                    {/* Subtle architectural offset shadow */}
                     <rect
+                      x={-boxW / 2 + (isSelected ? 7 : 4)}
+                      y={-boxH / 2 + (isSelected ? 7 : 4)}
+                      width={boxW}
+                      height={boxH}
+                      fill={isSelected ? '#111111' : '#111111'}
+                      opacity={isSelected ? 0.16 : 0.06}
+                    />
+                    <rect
+                      className="node-card transition-colors duration-200"
                       x={-boxW / 2}
                       y={-boxH / 2}
                       width={boxW}
                       height={boxH}
                       fill={isSelected ? '#002FA7' : '#FFFFFF'}
                       stroke="#111111"
-                      strokeWidth="1.8"
+                      strokeWidth={isSelected ? 2 : 1.6}
                     />
+                    {/* Top micro header inside node: index + status */}
                     <text
-                      x="0"
-                      y={lines.length > 1 ? -4 : 5}
-                      textAnchor="middle"
-                      className={`font-display text-[17px] font-semibold ${
+                      x={-boxW / 2 + 20}
+                      y={-boxH / 2 + 26}
+                      textAnchor="start"
+                      className={`font-mono text-[12px] font-medium ${
+                        isSelected ? 'fill-white/80' : 'fill-[#4F4F4B]'
+                      }`}
+                    >
+                      {pos.code}
+                    </text>
+                    <text
+                      x={boxW / 2 - 20}
+                      y={-boxH / 2 + 26}
+                      textAnchor="end"
+                      className={`font-mono text-[12px] ${
+                        isSelected ? 'fill-white/85' : 'fill-[#4F4F4B]'
+                      }`}
+                    >
+                      {pillar.status}
+                    </text>
+                    {/* Crisp hairline divider inside node */}
+                    <line
+                      x1={-boxW / 2 + 20}
+                      y1={-boxH / 2 + 38}
+                      x2={boxW / 2 - 20}
+                      y2={-boxH / 2 + 38}
+                      stroke={isSelected ? '#FFFFFF' : '#111111'}
+                      strokeOpacity={isSelected ? 0.25 : 0.14}
+                      strokeWidth="1"
+                    />
+                    {/* Pillar Title */}
+                    <text
+                      x={-boxW / 2 + 20}
+                      y={lines.length > 1 ? 8 : 20}
+                      textAnchor="start"
+                      className={`font-display text-[21px] font-semibold ${
                         isSelected ? 'fill-white' : 'fill-[#111111]'
                       }`}
                     >
@@ -110,100 +225,71 @@ export function ThesisMap() {
                     </text>
                     {lines[1] && (
                       <text
-                        x="0"
-                        y="17"
-                        textAnchor="middle"
-                        className={`font-display text-[17px] font-semibold ${
+                        x={-boxW / 2 + 20}
+                        y={32}
+                        textAnchor="start"
+                        className={`font-display text-[21px] font-semibold ${
                           isSelected ? 'fill-white' : 'fill-[#111111]'
                         }`}
                       >
                         {lines[1]}
                       </text>
                     )}
-                    {/* Minimal unboxed status caption underneath box */}
-                    <text
-                      x="0"
-                      y={boxH / 2 + 18}
-                      textAnchor="middle"
-                      className={`font-mono text-[11px] ${
-                        isSelected ? 'fill-[#002FA7] font-medium' : 'fill-[#4F4F4B]'
-                      }`}
-                    >
-                      {pillar.status}
-                    </text>
                   </g>
                 );
               })}
             </svg>
           </div>
-
-          {/* Mobile / Quick Selector Bar beneath graph for fast scanning */}
-          <div className="grid grid-cols-2 border-t border-[#111111] sm:grid-cols-4">
-            {THESIS_PILLARS.map((pillar) => {
-              const selected = pillar.id === activeId;
-              return (
-                <button
-                  key={pillar.id}
-                  type="button"
-                  onClick={() => setActiveId(pillar.id)}
-                  className={`px-3 py-3 text-left text-xs font-medium border-r last:border-r-0 border-b sm:border-b-0 border-[#D4D4CE] transition-colors cursor-pointer ${
-                    selected
-                      ? 'bg-[#111111] text-white'
-                      : 'bg-[#FFFFFF] text-[#111111] hover:bg-[#ECECE8]'
-                  }`}
-                >
-                  <span className="block truncate">{pillar.title}</span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
-        {/* Active Pillar Editorial Dossier */}
-        <div className="lg:col-span-5 flex flex-col justify-between border-[1.5px] border-[#111111] bg-[#F7F7F5] p-6 sm:p-8">
-          <div>
-            <p className="font-mono text-xs text-[#4F4F4B]">
-              {active.status}
-            </p>
-
-            <h3 className="mt-2 text-2xl font-bold tracking-tight text-[#111111]">
-              {active.title}
-            </h3>
-
-            <p className="mt-4 text-[16px] leading-relaxed text-[#111111]">
-              {active.claim}
-            </p>
-
-            <dl className="mt-6 space-y-4 border-t border-[#D4D4CE] pt-5 text-sm">
-              <div>
-                <dt className="font-mono text-xs text-[#4F4F4B]">Open question</dt>
-                <dd className="mt-1 font-medium text-[#111111] leading-relaxed">
-                  {active.keyQuestion}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-xs text-[#4F4F4B]">Methods</dt>
-                <dd className="mt-1 text-[#4F4F4B] leading-relaxed">
-                  {active.methods}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-mono text-xs text-[#4F4F4B]">Consent</dt>
-                <dd className="mt-1 text-[#002073] leading-relaxed">
-                  {active.consentBoundary}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="mt-8 flex items-center justify-between border-t border-[#D4D4CE] pt-4 text-xs">
-            <span className="font-mono text-[#4F4F4B]">Related practice</span>
+        {/* Full-Width Breakdown Panel directly beneath the map */}
+        <div className="border-t-[1.5px] border-[#111111] bg-[#F7F7F5] p-6 sm:p-8 lg:p-10">
+          <div className="flex flex-col gap-4 border-b border-[#D4D4CE] pb-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="font-mono text-xs text-[#002FA7] font-medium">
+                Pillar {activeMeta.code} · {active.status}
+              </p>
+              <h3 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-[-0.02em] text-[#111111]">
+                {active.title}
+              </h3>
+            </div>
             <a
               href="#services"
-              className="font-medium text-[#111111] underline underline-offset-4 hover:text-[#002FA7] transition-colors"
+              className="inline-flex items-center gap-1.5 self-start sm:self-auto text-sm font-medium text-[#111111] underline underline-offset-4 hover:text-[#002FA7] transition-colors"
             >
-              {active.linkedOffer}
+              <span>{active.linkedOffer}</span>
+              <ArrowUpRight className="h-4 w-4" />
             </a>
+          </div>
+
+          <div className="mt-7 grid grid-cols-1 gap-8 md:grid-cols-12">
+            <div className="md:col-span-5">
+              <p className="font-mono text-xs text-[#4F4F4B]">Working claim</p>
+              <p className="mt-2 text-base sm:text-[17px] leading-relaxed text-[#111111]">
+                {active.claim}
+              </p>
+            </div>
+
+            <div className="md:col-span-3 md:border-l md:border-[#D4D4CE] md:pl-7">
+              <p className="font-mono text-xs text-[#4F4F4B]">Open question</p>
+              <p className="mt-2 text-sm sm:text-[15px] font-medium leading-relaxed text-[#111111]">
+                {active.keyQuestion}
+              </p>
+            </div>
+
+            <div className="md:col-span-2 md:border-l md:border-[#D4D4CE] md:pl-6">
+              <p className="font-mono text-xs text-[#4F4F4B]">Methods</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#4F4F4B]">
+                {active.methods}
+              </p>
+            </div>
+
+            <div className="md:col-span-2 md:border-l md:border-[#D4D4CE] md:pl-6">
+              <p className="font-mono text-xs text-[#002073]">Consent boundary</p>
+              <p className="mt-2 text-sm leading-relaxed text-[#002073]">
+                {active.consentBoundary}
+              </p>
+            </div>
           </div>
         </div>
       </div>

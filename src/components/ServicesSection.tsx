@@ -39,31 +39,31 @@ export function ServicesSection({ onSelectService }: ServicesSectionProps) {
             >
               <div>
                 <Icon
-                  className="h-4 w-4 text-[#111111] transition-transform duration-200 group-hover:scale-110 group-hover:text-[#002FA7]"
+                  className="h-5 w-5 text-[#111111] transition-transform duration-200 group-hover:scale-110 group-hover:text-[#002FA7]"
                   strokeWidth={1.6}
                 />
-                <h3 className="mt-4 text-xl font-bold tracking-tight text-[#111111]">
+                <h3 className="mt-5 text-xl lg:text-2xl font-bold tracking-tight text-[#111111]">
                   {service.title}
                 </h3>
-                <p className="mt-3 text-[15px] leading-relaxed text-[#4F4F4B]">
+                <p className="mt-3 text-[15px] lg:text-base leading-relaxed text-[#4F4F4B]">
                   {service.summary}
                 </p>
 
-                <dl className="mt-6 space-y-3 border-t border-[#D4D4CE] pt-5 text-xs">
+                <dl className="mt-7 space-y-4 border-t border-[#D4D4CE] pt-5 text-sm">
                   <div>
-                    <dt className="font-mono text-[#4F4F4B]">Deliverable</dt>
+                    <dt className="font-mono text-xs text-[#4F4F4B]">Deliverable</dt>
                     <dd className="mt-1 text-[#111111] leading-relaxed">{service.deliverable}</dd>
                   </div>
                   <div>
-                    <dt className="font-mono text-[#4F4F4B]">Best for</dt>
+                    <dt className="font-mono text-xs text-[#4F4F4B]">Best for</dt>
                     <dd className="mt-1 text-[#4F4F4B] leading-relaxed">{service.bestFor}</dd>
                   </div>
                 </dl>
               </div>
 
-              <span className="mt-8 inline-flex items-center gap-1.5 text-xs font-medium text-[#111111] underline underline-offset-4 group-hover:text-[#002FA7] transition-colors">
+              <span className="mt-8 inline-flex items-center gap-1.5 text-sm font-medium text-[#111111] underline underline-offset-4 group-hover:text-[#002FA7] transition-colors">
                 {service.linkText}
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </span>
             </button>
           );

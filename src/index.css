@@ -26,6 +26,19 @@
     font-family: var(--font-sans);
   }
 
+  /* Keep smaller devices crisp while improving readability on wide Studio/4K displays */
+  @media (min-width: 1680px) {
+    html {
+      font-size: 17.5px;
+    }
+  }
+
+  @media (min-width: 2200px) {
+    html {
+      font-size: 18.5px;
+    }
+  }
+
   h1, h2, h3, h4 {
     font-family: var(--font-display);
   }

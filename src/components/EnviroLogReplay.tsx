@@ -615,6 +615,11 @@ export function EnviroLogReplay() {
                     Range: {sharedBounds.min.toFixed(ch.key === 'tempCorrectedC' ? 1 : 0)} to {(sharedBounds.min + sharedBounds.span).toFixed(ch.key === 'tempCorrectedC' ? 1 : 0)} {ch.unit}
                   </div>
                 )}
+                {ch.key === 'tempCorrectedC' && (
+                  <p className="mt-1 text-[11px] leading-snug text-[#6B6B65]">
+                    Estimated after subtracting Pi CPU warmth (raw board averaged 7.6 to 12.0 °C).
+                  </p>
+                )}
               </div>
             );
           })}
